@@ -1,0 +1,145 @@
+import React, { useEffect, useRef } from 'react'
+import { Canvas, useFrame } from '@react-three/fiber'
+import { Float, Text } from '@react-three/drei'
+import * as THREE from 'three'
+import { Character } from './Characters.jsx'
+import { FOLLOW_DISTANCE, HUG_DISTANCE, ZONES, slidePastFurniture } from '../worldBounds.js'
+
+const initialBoy = new THREE.Vector3(-0.42, 0, 2.8)
+const initialGirl = new THREE.Vector3(0.42, 0, 2.8)
+
+function Sofa() {
+  return <group position={[1.8, 0, 1.2]}>
+    <mesh castShadow receiveShadow position={[0, 0.43, 0]}><boxGeometry args={[2.7, 0.65, 1.25]} /><meshStandardMaterial color="#92746d" roughness={0.88} /></mesh>
+    <mesh castShadow position={[0, 0.88, -0.48]}><boxGeometry args={[2.8, 0.9, 0.3]} /><meshStandardMaterial color="#a4867d" roughness={0.9} /></mesh>
+    {[-0.82, 0, 0.82].map((x) => <mesh key={x} castShadow position={[x, 0.8, 0.03]}><boxGeometry args={[0.72, 0.56, 0.22]} /><meshStandardMaterial color="#c2a197" roughness={0.95} /></mesh>)}
+    {[-1.05, 1.05].map((x) => <mesh key={x} position={[x, 0.2, 0]}><boxGeometry args={[0.13, 0.35, 0.13]} /><meshStandardMaterial color="#5b4544" /></mesh>)}
+  </group>
+}
+
+function GalleryFrames({ onOpen }) {
+  const frames = [
+    { x: 1.5, color: '#d9b58e' }, { x: 3.25, color: '#a7b8a4' }, { x: 4.45, color: '#dca9a4' },
+  ]
+  return <group>
+    {frames.map(({ x, color }, i) => <group key={x} position={[x, 2.1, -5.02]} onClick={(event) => { event.stopPropagation(); onOpen() }}>
+      <mesh castShadow><boxGeometry args={[0.94, 1.12, 0.12]} /><meshStandardMaterial color="#b68a63" /></mesh>
+      <mesh position={[0, 0, 0.067]}><boxGeometry args={[0.76, 0.91, 0.012]} /><meshStandardMaterial color="#f0e2cf" /></mesh>
+      <mesh position={[0, -0.04, 0.079]}><planeGeometry args={[0.66, 0.55]} /><meshStandardMaterial color={color} roughness={1} /></mesh>
+      <mesh position={[0, -0.05, 0.09]}><circleGeometry args={[0.16, 18]} /><meshStandardMaterial color={['#e8c29b', '#d3b1a1', '#a77a70'][i]} /></mesh>
+    </group>)}
+  </group>
+}
+
+function TV({ playing, onInteract }) {
+  return <group position={[-3, 0, -4.3]} onClick={(event) => { event.stopPropagation(); onInteract() }}>
+    <mesh castShadow position={[0, 0.45, 0]}><boxGeometry args={[2.5, 0.72, 0.85]} /><meshStandardMaterial color="#87685b" roughness={0.8} /></mesh>
+    <mesh position={[0, 1.43, -0.07]}><boxGeometry args={[1.82, 1.22, 0.14]} /><meshStandardMaterial color="#201d26" metalness={0.3} roughness={0.3} /></mesh>
+    <mesh position={[0, 1.43, 0.015]}><planeGeometry args={[1.65, 1.04]} /><meshStandardMaterial color={playing ? '#8b647f' : '#39343f'} emissive={playing ? '#cf769b' : '#594858'} emissiveIntensity={playing ? 1.15 : 0.35} /></mesh>
+    {playing && Array.from({ length: 5 }, (_, i) => <mesh key={i} position={[-0.6 + i * 0.3, 1.15 + (i % 2) * 0.1, 0.035]}><boxGeometry args={[0.1, 0.18 + (i % 3) * 0.12, 0.02]} /><meshStandardMaterial color="#ffe1c5" emissive="#ff9baf" emissiveIntensity={1} /></mesh>)}
+    <mesh position={[0, 0.9, 0]}><boxGeometry args={[0.12, 0.3, 0.12]} /><meshStandardMaterial color="#26232a" /></mesh>
+  </group>
+}
+
+function WorldScene({ input, joystick, active, hugging, playing, onZoneChange, onGallery, onTV, onGl }) {
+  const boy = useRef(null)
+  const girl = useRef(null)
+  const positions = useRef({ boy: initialBoy.clone(), girl: initialGirl.clone() })
+  const cameraTarget = useRef(new THREE.Vector3())
+  const zoneRef = useRef('Living room')
+  const tmp = useRef({ old: new THREE.Vector3(), direction: new THREE.Vector3(), midpoint: new THREE.Vector3() })
+
+  useEffect(() => { onGl?.(true) }, [onGl])
+  useFrame(({ camera }, rawDelta) => {
+    const dt = Math.min(rawDelta, 0.05)
+    const elapsed = performance.now() / 1000
+    const leaderName = active === 'boy' ? 'boy' : 'girl'
+    const followerName = leaderName === 'boy' ? 'girl' : 'boy'
+    const leader = positions.current[leaderName]
+    const follower = positions.current[followerName]
+    const leaderGroup = leaderName === 'boy' ? boy.current : girl.current
+    const followerGroup = followerName === 'boy' ? boy.current : girl.current
+    const old = tmp.current.old.copy(leader)
+
+    if (hugging) {
+      const mid = tmp.current.midpoint.copy(positions.current.boy).add(positions.current.girl).multiplyScalar(0.5)
+      positions.current.boy.lerp(tmp.current.direction.copy(mid).add(new THREE.Vector3(-HUG_DISTANCE / 2, 0, 0)), Math.min(1, dt * 3))
+      positions.current.girl.lerp(tmp.current.direction.copy(mid).add(new THREE.Vector3(HUG_DISTANCE / 2, 0, 0)), Math.min(1, dt * 3))
+    } else {
+      let x = input.current.x + joystick.current.x
+      let z = input.current.z + joystick.current.z
+      const magnitude = Math.hypot(x, z)
+      if (magnitude > 1) { x /= magnitude; z /= magnitude }
+      if (magnitude > 0.04) {
+        leader.x += x * 2.45 * dt
+        leader.z += z * 2.45 * dt
+        if (leaderGroup) leaderGroup.rotation.y = Math.atan2(x, z)
+      }
+      slidePastFurniture(leader, old)
+
+      const distance = follower.distanceTo(leader)
+      if (distance > FOLLOW_DISTANCE) {
+        const direction = tmp.current.direction.subVectors(leader, follower).normalize()
+        tmp.current.old.copy(follower)
+        follower.addScaledVector(direction, Math.min(distance - FOLLOW_DISTANCE, 1.9 * dt))
+        slidePastFurniture(follower, tmp.current.old)
+        if (followerGroup) followerGroup.rotation.y = Math.atan2(direction.x, direction.z)
+      } else if (followerGroup) {
+        const direction = tmp.current.direction.subVectors(leader, follower)
+        if (direction.lengthSq() > 0.001) followerGroup.rotation.y = Math.atan2(direction.x, direction.z)
+      }
+    }
+
+    if (boy.current) boy.current.position.copy(positions.current.boy)
+    if (girl.current) girl.current.position.copy(positions.current.girl)
+    const cameraPoint = active === 'boy' ? positions.current.boy : positions.current.girl
+    cameraTarget.current.set(cameraPoint.x, 4.5, cameraPoint.z + 6.3)
+    camera.position.lerp(cameraTarget.current, 1 - Math.exp(-dt * 2.2))
+    camera.lookAt(cameraPoint.x, 0.65, cameraPoint.z - 0.2)
+
+    const zone = ['tv', 'gallery', 'meet'].find((key) => Math.hypot(cameraPoint.x - ZONES[key].x, cameraPoint.z - ZONES[key].z) < ZONES[key].radius)
+    const label = zone === 'tv' ? 'Near the music corner' : zone === 'gallery' ? 'At the memory wall' : zone === 'meet' ? 'Together' : 'Living room'
+    if (label !== zoneRef.current) { zoneRef.current = label; onZoneChange(label) }
+  })
+
+  return <>
+    <color attach="background" args={['#292633']} />
+    <fog attach="fog" args={['#292633', 10, 21]} />
+    <ambientLight intensity={0.72} color="#ffe3cc" />
+    <hemisphereLight intensity={0.72} color="#ffddc3" groundColor="#483c53" />
+    <directionalLight position={[-4, 8, 5]} intensity={2.1} color="#ffd5ac" castShadow shadow-mapSize={[1024, 1024]} />
+    <pointLight position={[4, 3, -3]} intensity={32} distance={8} color="#eaa6a3" />
+    <pointLight position={[-3, 2.4, -3]} intensity={17} distance={5} color="#ffc27d" />
+    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.05, 0]} receiveShadow><planeGeometry args={[10.5, 10.5]} /><meshStandardMaterial color="#8e796d" roughness={0.92} /></mesh>
+    <gridHelper args={[10.4, 20, '#b19682', '#a18a7b']} position={[0, -0.035, 0]} />
+    <mesh position={[0, 2.5, -5.25]} receiveShadow><boxGeometry args={[10.5, 5, 0.15]} /><meshStandardMaterial color="#504753" roughness={1} /></mesh>
+    <mesh position={[-5.25, 2.5, 0]}><boxGeometry args={[0.15, 5, 10.5]} /><meshStandardMaterial color="#5d4c50" /></mesh>
+    <mesh position={[5.25, 2.5, 0]}><boxGeometry args={[0.15, 5, 10.5]} /><meshStandardMaterial color="#58494e" /></mesh>
+    <mesh position={[0, 4.95, 0]}><boxGeometry args={[10.5, 0.15, 10.5]} /><meshStandardMaterial color="#35313c" /></mesh>
+    <Sofa />
+    <TV playing={playing} onInteract={onTV} />
+    <GalleryFrames onOpen={onGallery} />
+    <mesh position={[-4.45, 1.55, 2.8]}><cylinderGeometry args={[0.07, 0.07, 2.5, 12]} /><meshStandardMaterial color="#614c49" /></mesh>
+    <mesh position={[-4.45, 2.85, 2.8]}><coneGeometry args={[0.65, 0.8, 18]} /><meshStandardMaterial color="#e7ae72" emissive="#f3a45e" emissiveIntensity={0.55} /></mesh>
+    <Character ref={boy} name="Boy" hair="#40313a" clothes="#71869a" position={positions.current.boy} walking={!hugging && (Math.abs(input.current.x + joystick.current.x) + Math.abs(input.current.z + joystick.current.z) > 0.08)} hugging={hugging} time={performance.now() / 1000} />
+    <Character ref={girl} name="Girl" hair="#6f4543" clothes="#bd8290" position={positions.current.girl} walking={!hugging && positions.current.girl.distanceTo(positions.current.boy) > FOLLOW_DISTANCE} hugging={hugging} time={performance.now() / 1000} />
+    {hugging && <Float speed={2} floatIntensity={0.4}><Text position={[0, 3.2, 2.6]} fontSize={0.7} color="#ffb7c5" outlineWidth={0.02} outlineColor="#fff2e9">♥</Text></Float>}
+    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 0]} onClick={(event) => { if (event.point.x > 0.5 && event.point.z < -2) onGallery() }}>
+      <planeGeometry args={[10.2, 10.2]} /><meshBasicMaterial transparent opacity={0} />
+    </mesh>
+  </>
+}
+
+class CanvasErrorBoundary extends React.Component {
+  constructor(props) { super(props); this.state = { failed: false } }
+  static getDerivedStateFromError() { return { failed: true } }
+  render() { return this.state.failed ? <div className="webgl-fallback">This little world could not start on this device. Try a browser with WebGL enabled.</div> : this.props.children }
+}
+
+export default function WorldCanvas(props) {
+  return <CanvasErrorBoundary>
+    <Canvas shadows dpr={[1, 1.6]} camera={{ position: [0, 4.5, 8], fov: 48 }} gl={{ preserveDrawingBuffer: true, antialias: true }} onCreated={({ gl }) => props.onCanvas(gl.domElement)}>
+      <WorldScene {...props} />
+    </Canvas>
+  </CanvasErrorBoundary>
+}
