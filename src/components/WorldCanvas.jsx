@@ -33,8 +33,13 @@ function GalleryFrames({ onOpen }) {
 function TV({ playing, onInteract }) {
   return <group position={[-3, 0, -4.3]} onClick={(event) => { event.stopPropagation(); onInteract() }}>
     <mesh castShadow position={[0, 0.45, 0]}><boxGeometry args={[2.5, 0.72, 0.85]} /><meshStandardMaterial color="#87685b" roughness={0.8} /></mesh>
-    <mesh position={[0, 1.43, -0.07]}><boxGeometry args={[1.82, 1.22, 0.14]} /><meshStandardMaterial color="#201d26" metalness={0.3} roughness={0.3} /></mesh>
-    <mesh position={[0, 1.43, 0.015]}><planeGeometry args={[1.65, 1.04]} /><meshStandardMaterial color={playing ? '#8b647f' : '#39343f'} emissive={playing ? '#cf769b' : '#594858'} emissiveIntensity={playing ? 1.15 : 0.35} />{playing && <group position={[0, 0, 0.02]}>{Array.from({ length: 5 }, (_, i) => <mesh key={i} position={[-0.6 + i * 0.3, -0.28 + (i % 2) * 0.1, 0]}><boxGeometry args={[0.1, 0.18 + (i % 3) * 0.12, 0.02]} /><meshStandardMaterial color="#ffe1c5" emissive="#ff9baf" emissiveIntensity={1} /></mesh>)}</group>}</mesh>
+    <mesh position={[0, 1.43, -0.07]}>
+      <boxGeometry args={[1.82, 1.22, 0.14]} /><meshStandardMaterial color="#201d26" metalness={0.3} roughness={0.3} />
+    </mesh>
+    <mesh position={[0, 1.43, 0.015]}>
+      <planeGeometry args={[1.65, 1.04]} /><meshStandardMaterial color={playing ? '#8b647f' : '#39343f'} emissive={playing ? '#cf769b' : '#594858'} emissiveIntensity={playing ? 1.15 : 0.35} />
+      {playing && <group position={[0, 0, 0.02]}>{Array.from({ length: 5 }, (_, i) => <mesh key={i} position={[-0.6 + i * 0.3, -0.28 + (i % 2) * 0.1, 0]}><boxGeometry args={[0.1, 0.18 + (i % 3) * 0.12, 0.02]} /><meshStandardMaterial color="#ffe1c5" emissive="#ff9baf" emissiveIntensity={1} /></mesh>)}</group>}
+    </mesh>
     <mesh position={[0, 0.9, 0]}><boxGeometry args={[0.12, 0.3, 0.12]} /><meshStandardMaterial color="#26232a" /></mesh>
   </group>
 }
@@ -99,16 +104,8 @@ function WorldScene({ input, joystick, active, hugging, playing, teleport, onZon
       }
     }
 
-    if (boy.current) {
-      boy.current.position.copy(positions.current.boy)
-      boy.current.userData.walking = leaderName === 'boy' ? leaderWalking : followerWalking
-      boy.current.userData.hugging = hugging
-    }
-    if (girl.current) {
-      girl.current.position.copy(positions.current.girl)
-      girl.current.userData.walking = leaderName === 'girl' ? leaderWalking : followerWalking
-      girl.current.userData.hugging = hugging
-    }
+    if (boy.current) { boy.current.position.copy(positions.current.boy); boy.current.userData.walking = leaderName === 'boy' ? leaderWalking : followerWalking; boy.current.userData.hugging = hugging }
+    if (girl.current) { girl.current.position.copy(positions.current.girl); girl.current.userData.walking = leaderName === 'girl' ? leaderWalking : followerWalking; girl.current.userData.hugging = hugging }
     const cameraPoint = active === 'boy' ? positions.current.boy : positions.current.girl
     cameraTarget.current.set(cameraPoint.x, 4.5, cameraPoint.z + 6.3)
     camera.position.lerp(cameraTarget.current, 1 - Math.exp(-dt * 2.2))
@@ -120,30 +117,22 @@ function WorldScene({ input, joystick, active, hugging, playing, teleport, onZon
   })
 
   return <>
-    <color attach="background" args={['#292633']} />
-    <fog attach="fog" args={['#292633', 10, 21]} />
-    <ambientLight intensity={0.72} color="#ffe3cc" />
-    <hemisphereLight intensity={0.72} color="#ffddc3" groundColor="#483c53" />
+    <color attach="background" args={['#292633']} /><fog attach="fog" args={['#292633', 10, 21]} />
+    <ambientLight intensity={0.72} color="#ffe3cc" /><hemisphereLight intensity={0.72} color="#ffddc3" groundColor="#483c53" />
     <directionalLight position={[-4, 8, 5]} intensity={2.1} color="#ffd5ac" castShadow shadow-mapSize={[1024, 1024]} />
-    <pointLight position={[4, 3, -3]} intensity={32} distance={8} color="#eaa6a3" />
-    <pointLight position={[-3, 2.4, -3]} intensity={17} distance={5} color="#ffc27d" />
+    <pointLight position={[4, 3, -3]} intensity={32} distance={8} color="#eaa6a3" /><pointLight position={[-3, 2.4, -3]} intensity={17} distance={5} color="#ffc27d" />
     <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.05, 0]} receiveShadow><planeGeometry args={[10.5, 10.5]} /><meshStandardMaterial color="#8e796d" roughness={0.92} /></mesh>
     <gridHelper args={[10.4, 20, '#b19682', '#a18a7b']} position={[0, -0.035, 0]} />
     <mesh position={[0, 2.5, -5.25]} receiveShadow><boxGeometry args={[10.5, 5, 0.15]} /><meshStandardMaterial color="#504753" roughness={1} /></mesh>
     <mesh position={[-5.25, 2.5, 0]}><boxGeometry args={[0.15, 5, 10.5]} /><meshStandardMaterial color="#5d4c50" /></mesh>
     <mesh position={[5.25, 2.5, 0]}><boxGeometry args={[0.15, 5, 10.5]} /><meshStandardMaterial color="#58494e" /></mesh>
     <mesh position={[0, 4.95, 0]}><boxGeometry args={[10.5, 0.15, 10.5]} /><meshStandardMaterial color="#35313c" /></mesh>
-    <Sofa />
-    <TV playing={playing} onInteract={onTV} />
-    <GalleryFrames onOpen={onGallery} />
+    <Sofa /><TV playing={playing} onInteract={onTV} /><GalleryFrames onOpen={onGallery} />
     <mesh position={[-4.45, 1.55, 2.8]}><cylinderGeometry args={[0.07, 0.07, 2.5, 12]} /><meshStandardMaterial color="#614c49" /></mesh>
     <mesh position={[-4.45, 2.85, 2.8]}><coneGeometry args={[0.65, 0.8, 18]} /><meshStandardMaterial color="#e7ae72" emissive="#f3a45e" emissiveIntensity={0.55} /></mesh>
-    <Character ref={boy} name="Boy" hair="#40313a" clothes="#71869a" position={positions.current.boy} />
-    <Character ref={girl} name="Girl" hair="#6f4543" clothes="#bd8290" position={positions.current.girl} />
+    <Character ref={boy} name="Boy" hair="#40313a" clothes="#71869a" position={positions.current.boy} /><Character ref={girl} name="Girl" hair="#6f4543" clothes="#bd8290" position={positions.current.girl} />
     {hugging && <Float speed={2} floatIntensity={0.4}><Html position={[0, 3.2, 2.6]} center><span className="world-heart">♥</span></Html></Float>}
-    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 0]} onClick={(event) => { if (event.point.x > 0.5 && event.point.z < -2) onGallery() }}>
-      <planeGeometry args={[10.2, 10.2]} /><meshBasicMaterial transparent opacity={0} />
-    </mesh>
+    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 0]} onClick={(event) => { if (event.point.x > 0.5 && event.point.z < -2) onGallery() }}><planeGeometry args={[10.2, 10.2]} /><meshBasicMaterial transparent opacity={0} /></mesh>
   </>
 }
 
@@ -154,9 +143,5 @@ class CanvasErrorBoundary extends React.Component {
 }
 
 export default function WorldCanvas(props) {
-  return <CanvasErrorBoundary>
-    <Canvas shadows dpr={[1, 1.6]} camera={{ position: [0, 4.5, 8], fov: 48 }} gl={{ preserveDrawingBuffer: true, antialias: true }} onCreated={({ gl }) => props.onCanvas(gl.domElement)}>
-      <WorldScene {...props} />
-    </Canvas>
-  </CanvasErrorBoundary>
+  return <CanvasErrorBoundary><Canvas shadows dpr={[1, 1.6]} camera={{ position: [0, 4.5, 8], fov: 48 }} gl={{ preserveDrawingBuffer: true, antialias: true }} onCreated={({ gl }) => props.onCanvas(gl.domElement)}><WorldScene {...props} /></Canvas></CanvasErrorBoundary>
 }

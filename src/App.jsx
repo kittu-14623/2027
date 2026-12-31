@@ -6,10 +6,16 @@ import PhotoModal from './components/PhotoModal.jsx'
 import useMoveInput from './hooks/useMoveInput.js'
 
 const STORAGE_KEY = 'our-little-world-photos'
+
+function starterArt(background, accent, caption) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 700"><defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="${background}"/><stop offset="1" stop-color="#443945"/></linearGradient></defs><rect width="900" height="700" fill="url(#g)"/><circle cx="680" cy="145" r="95" fill="#ffe4bf" opacity=".8"/><path d="M0 490Q190 360 380 480T900 440V700H0Z" fill="${accent}" opacity=".8"/><path d="M0 570Q230 450 450 565T900 515V700H0Z" fill="#5a4855" opacity=".82"/><circle cx="420" cy="375" r="76" fill="#f2c5a6"/><circle cx="535" cy="378" r="73" fill="#e9b6a9"/><path d="M330 585Q345 435 420 450Q492 452 505 600M450 600Q480 450 550 454Q628 463 650 600" fill="${accent}"/><text x="450" y="655" text-anchor="middle" fill="#fff4e8" font-family="serif" font-size="30">${caption}</text></svg>`
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
+}
+
 const STARTER_PHOTOS = [
-  { src: 'https://images.unsplash.com/photo-1511988617509-a57c8a288659?auto=format&fit=crop&w=900&q=82', caption: 'A day worth remembering' },
-  { src: 'https://images.unsplash.com/photo-1529333166437-7750a6dd5a70?auto=format&fit=crop&w=900&q=82', caption: 'Always better together' },
-  { src: 'https://images.unsplash.com/photo-1516589178581-6cd7833ae3b2?auto=format&fit=crop&w=900&q=82', caption: 'Our favorite little moment' },
+  { src: starterArt('#c2827d', '#bd8b73', 'A day worth remembering'), caption: 'A day worth remembering' },
+  { src: starterArt('#849392', '#bd988a', 'Always better together'), caption: 'Always better together' },
+  { src: starterArt('#bd907a', '#907783', 'Our favorite little moment'), caption: 'Our favorite little moment' },
 ]
 
 function loadPhotos() {
@@ -253,39 +259,9 @@ export default function App() {
 
   return <main className="app-shell">
     <div className="phone-frame">
-      <WorldCanvas
-        input={input}
-        joystick={joystick}
-        active={active}
-        hugging={hugging}
-        playing={playing}
-        teleport={destination}
-        onZoneChange={setZone}
-        onGallery={() => { setGalleryOpen(true); setPhotoIndex(0) }}
-        onTV={() => { if (zone.includes('music')) toggleMusic(); else showToast('Come a little closer to the music corner.') }}
-        onCanvas={(element) => { canvas.current = element }}
-      />
+      <WorldCanvas input={input} joystick={joystick} active={active} hugging={hugging} playing={playing} teleport={destination} onZoneChange={setZone} onGallery={() => { setGalleryOpen(true); setPhotoIndex(0) }} onTV={() => { if (zone.includes('music')) toggleMusic(); else showToast('Come a little closer to the music corner.') }} onCanvas={(element) => { canvas.current = element }} />
       <div className="scene-vignette" />
-      <PhoneHud
-        joystick={joystick}
-        zone={zone}
-        active={active}
-        onActive={() => setActive((value) => value === 'boy' ? 'girl' : 'boy')}
-        onTeleport={teleport}
-        onHug={doHug}
-        onPhoto={takePhoto}
-        onInteract={interact}
-        onGallery={() => { setGalleryOpen(true); setPhotoIndex(0) }}
-        playing={playing}
-        onPlay={toggleMusic}
-        audioUrl={audioUrl}
-        onAudioUpload={onAudioUpload}
-        volume={volume}
-        onVolume={setVolume}
-        toast={toast}
-        flash={flash}
-      />
-      <div className="made-with"><Sparkles size={11} /> a little world for two</div>
+      <PhoneHud joystick={joystick} zone={zone} active={active} onActive={() => setActive((value) => value === 'boy' ? 'girl' : 'boy')} onTeleport={teleport} onHug={doHug} onPhoto={takePhoto} onInteract={interact} onGallery={() => { setGalleryOpen(true); setPhotoIndex(0) }} playing={playing} onPlay={toggleMusic} audioUrl={audioUrl} onAudioUpload={onAudioUpload} volume={volume} onVolume={setVolume} toast={toast} flash={flash} />
       <audio ref={audio} src={audioUrl || undefined} loop onEnded={() => setPlaying(false)} />
       <PhotoModal open={galleryOpen} photos={photos} index={photoIndex} onClose={() => setGalleryOpen(false)} onChange={setPhotoIndex} onUpload={onPhotoUpload} onDelete={deletePhoto} onCaption={updateCaption} />
       <div className="desktop-hint"><Music2 size={13} /> Use WASD or the arrow keys to explore</div>

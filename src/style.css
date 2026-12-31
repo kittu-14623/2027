@@ -56,7 +56,6 @@ button { color: inherit; }
 .camera-flash { position: absolute; inset: 0; background: white; animation: flash-out .18s ease-out forwards; pointer-events: none; }
 @keyframes flash-out { to { opacity: 0; } }
 @keyframes toast-in { from { opacity: 0; margin-bottom: -6px; } to { opacity: 1; margin-bottom: 0; } }
-.made-with { position: absolute; right: 23px; bottom: 179px; display: flex; gap: 5px; align-items: center; color: rgba(255,241,231,.5); font-size: 9px; pointer-events: none; }
 .modal-backdrop { position: absolute; z-index: 10; inset: 0; display: grid; place-items: center; padding: 20px; background: rgba(17,14,20,.63); backdrop-filter: blur(7px); pointer-events: auto; }
 .photo-modal { width: min(100%, 360px); max-height: 94%; overflow: auto; padding: 21px; border: 1px solid rgba(255,255,255,.28); border-radius: 27px; background: linear-gradient(150deg,#f6e9df,#ead8d2); color: #44373d; box-shadow: 0 20px 60px rgba(0,0,0,.35); }
 .modal-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; }
@@ -85,4 +84,4 @@ button { color: inherit; }
 .webgl-fallback { position: absolute; inset: 0; display: grid; place-items: center; padding: 40px; color: #fff5ee; text-align: center; }
 @media (min-width: 700px) { .phone-frame { height: min(900px, calc(100svh - 80px)); border-radius: 40px; } .desktop-hint { position: absolute; display: flex; justify-content: center; align-items: center; gap: 6px; left: 0; right: 0; bottom: -26px; color: rgba(255,255,255,.48); font-size: 10px; pointer-events: none; } }
 @media (max-width: 480px) { .app-shell { padding: 0; } .phone-frame { width: 100%; height: 100svh; min-height: 560px; border: 0; border-radius: 0; box-shadow: none; } .hud { padding-left: 17px; padding-right: 17px; } .music-card { width: min(100%, 285px); } }
-@media (max-height: 700px) { .phone-frame { min-height: 0; } .joystick { width: 86px; height: 86px; } .toast { bottom: 176px; } .made-with { bottom: 150px; } .action-icon { width: 43px; height: 43px; } }
+@media (max-height: 700px) { .phone-frame { min-height: 0; } .joystick { width: 86px; height: 86px; } .toast { bottom: 176px; } .action-icon { width: 43px; height: 43px; } }
