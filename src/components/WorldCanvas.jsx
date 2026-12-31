@@ -7,7 +7,7 @@ import { FOLLOW_DISTANCE, HUG_DISTANCE, ZONES, slidePastFurniture } from '../wor
 
 const initialBoy = new THREE.Vector3(-0.42, 0, 2.8)
 const initialGirl = new THREE.Vector3(0.42, 0, 2.8)
-const destinations = { meet: [0, 0, 3], gallery: [3.15, 0, -2.1], tv: [-3, 0, -1.55] }
+const destinations = { meet: [0, 0, 3], gallery: [3.15, 0, -2.1], tv: [-4.6, 0, -1.9] }
 const zoneKeys = ['tv', 'gallery', 'meet']
 const hugOffsets = {
   boy: new THREE.Vector3(-HUG_DISTANCE / 2, 0, 0),
@@ -36,13 +36,18 @@ function GalleryFrames({ onOpen, images }) {
   </group>
 }
 
-function TV({ playing, onInteract }) {
+function TV({ playing, youtubeOpen, onInteract }) {
   return <group position={[-3, 0, -4.3]} onClick={(event) => { event.stopPropagation(); onInteract() }}>
     <mesh castShadow position={[0, 0.45, 0]}><boxGeometry args={[2.5, 0.72, 0.85]} /><meshStandardMaterial color="#87685b" roughness={0.8} /></mesh>
     <mesh position={[0, 1.43, -0.07]}><boxGeometry args={[1.82, 1.22, 0.14]} /><meshStandardMaterial color="#201d26" metalness={0.3} roughness={0.3} /></mesh>
     <mesh position={[0, 1.43, 0.015]}>
-      <planeGeometry args={[1.65, 1.04]} /><meshStandardMaterial color={playing ? '#8b647f' : '#39343f'} emissive={playing ? '#cf769b' : '#594858'} emissiveIntensity={playing ? 1.15 : 0.35} />
-      {playing && <group position={[0, 0, 0.02]}>{Array.from({ length: 5 }, (_, i) => <mesh key={i} position={[-0.6 + i * 0.3, -0.28 + (i % 2) * 0.1, 0]}><boxGeometry args={[0.1, 0.18 + (i % 3) * 0.12, 0.02]} /><meshStandardMaterial color="#ffe1c5" emissive="#ff9baf" emissiveIntensity={1} /></mesh>)}</group>}
+      <planeGeometry args={[1.65, 1.04]} /><meshStandardMaterial color={youtubeOpen ? '#050505' : playing ? '#8b647f' : '#39343f'} emissive={playing && !youtubeOpen ? '#cf769b' : '#594858'} emissiveIntensity={playing && !youtubeOpen ? 1.15 : 0.35} />
+      {playing && !youtubeOpen && <group position={[0, 0, 0.02]}>{Array.from({ length: 5 }, (_, i) => <mesh key={i} position={[-0.6 + i * 0.3, -0.28 + (i % 2) * 0.1, 0]}><boxGeometry args={[0.1, 0.18 + (i % 3) * 0.12, 0.02]} /><meshStandardMaterial color="#ffe1c5" emissive="#ff9baf" emissiveIntensity={1} /></mesh>)}</group>}
+      {youtubeOpen && <Html transform position={[0, 0, 0.04]} distanceFactor={10} pointerEvents="auto" occlude>
+        <div className="tv-youtube-screen">
+          <iframe title="New Year song for Priya" src="https://www.youtube-nocookie.com/embed/caq00rBc5Y8?autoplay=1&playsinline=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen />
+        </div>
+      </Html>}
     </mesh>
     <mesh position={[0, 0.9, 0]}><boxGeometry args={[0.12, 0.3, 0.12]} /><meshStandardMaterial color="#26232a" /></mesh>
   </group>
@@ -62,7 +67,7 @@ function HugEffect({ positions }) {
   </group>
 }
 
-function WorldScene({ input, joystick, active, hugging, playing, teleport, galleryImages, onZoneChange, onGallery, onTV }) {
+function WorldScene({ input, joystick, active, hugging, playing, youtubeOpen, teleport, galleryImages, onZoneChange, onGallery, onTV }) {
   const boy = useRef(null)
   const girl = useRef(null)
   const positions = useRef({ boy: initialBoy.clone(), girl: initialGirl.clone() })
@@ -149,7 +154,7 @@ function WorldScene({ input, joystick, active, hugging, playing, teleport, galle
     <mesh position={[-5.25, 2.5, 0]}><boxGeometry args={[0.15, 5, 10.5]} /><meshStandardMaterial color="#5d4c50" /></mesh>
     <mesh position={[5.25, 2.5, 0]}><boxGeometry args={[0.15, 5, 10.5]} /><meshStandardMaterial color="#58494e" /></mesh>
     <mesh position={[0, 4.95, 0]}><boxGeometry args={[10.5, 0.15, 10.5]} /><meshStandardMaterial color="#35313c" /></mesh>
-    <Sofa /><TV playing={playing} onInteract={onTV} /><GalleryFrames images={galleryImages} onOpen={onGallery} />
+    <Sofa /><TV playing={playing} youtubeOpen={youtubeOpen} onInteract={onTV} /><GalleryFrames images={galleryImages} onOpen={onGallery} />
     <mesh position={[-4.45, 1.55, 2.8]}><cylinderGeometry args={[0.07, 0.07, 2.5, 12]} /><meshStandardMaterial color="#614c49" /></mesh>
     <mesh position={[-4.45, 2.85, 2.8]}><coneGeometry args={[0.65, 0.8, 18]} /><meshStandardMaterial color="#e7ae72" emissive="#f3a45e" emissiveIntensity={0.55} /></mesh>
     <Character ref={boy} name="Dev" hair="#40313a" clothes="#71869a" position={positions.current.boy} /><Character ref={girl} name="Priya" hair="#6f4543" clothes="#bd8290" position={positions.current.girl} />

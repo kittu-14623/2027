@@ -26,7 +26,7 @@ function Joystick({ joystick }) {
   </div>
 }
 
-export default function PhoneHud({ joystick, zone, active, onActive, onTeleport, onHug, onPhoto, onInteract, onGallery, onLetter, playing, youtubeOpen, onPlay, audioUrl, onAudioUpload, volume, onVolume, toast, flash }) {
+export default function PhoneHud({ joystick, zone, active, onActive, onTeleport, onHug, onPhoto, onInteract, onGallery, onLetter, playing, onPlay, audioUrl, onAudioUpload, volume, onVolume, toast, flash }) {
   const fileInput = useRef(null)
   const near = zone.includes('music') || zone.includes('memory') || zone === 'Together'
   return <div className="hud">
@@ -52,16 +52,6 @@ export default function PhoneHud({ joystick, zone, active, onActive, onTeleport,
       <input ref={fileInput} type="file" accept="audio/*" hidden onChange={onAudioUpload} />
       {playing && audioUrl && <div className="volume-control"><Volume2 size={14} /><input aria-label="Volume" type="range" min="0" max="1" step="0.01" value={volume} onChange={(event) => onVolume(Number(event.target.value))} /></div>}
     </section>
-    {youtubeOpen && !audioUrl && <div className="youtube-player-wrap">
-      <iframe
-        title="New Year song for Priya"
-        src="https://www.youtube-nocookie.com/embed/caq00rBc5Y8?autoplay=1&playsinline=1&rel=0"
-        allow="autoplay; encrypted-media; picture-in-picture"
-        referrerPolicy="strict-origin-when-cross-origin"
-        allowFullScreen
-      />
-      <a href="https://www.youtube.com/watch?v=caq00rBc5Y8" target="_blank" rel="noopener noreferrer">Open song on YouTube</a>
-    </div>}
     <footer className="hud-bottom">
       <div className="movement-area"><Joystick joystick={joystick} /><small>MOVE</small></div>
       <div className="action-area">

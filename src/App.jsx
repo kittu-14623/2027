@@ -220,9 +220,9 @@ export default function App() {
 
   return <main className="app-shell">
     <div className="phone-frame">
-      <WorldCanvas input={input} joystick={joystick} active={active} hugging={hugging} playing={playing} teleport={destination} galleryImages={GALLERY_IMAGES} onZoneChange={setZone} onGallery={() => { setGalleryOpen(true); setPhotoIndex(0) }} onTV={() => { if (zone.includes('music')) toggleMusic(); else showToast('Come a little closer to the music corner.') }} onCanvas={(element) => { canvas.current = element }} />
+      <WorldCanvas input={input} joystick={joystick} active={active} hugging={hugging} playing={playing} youtubeOpen={youtubeOpen} teleport={destination} galleryImages={GALLERY_IMAGES} onZoneChange={setZone} onGallery={() => { setGalleryOpen(true); setPhotoIndex(0) }} onTV={() => { if (zone.includes('music')) toggleMusic(); else showToast('Come a little closer to the music corner.') }} onCanvas={(element) => { canvas.current = element }} />
       <div className="scene-vignette" />
-      <PhoneHud joystick={joystick} zone={zone} active={active} onActive={() => setActive((value) => value === 'boy' ? 'girl' : 'boy')} onTeleport={teleport} onHug={doHug} onPhoto={takePhoto} onInteract={interact} onGallery={() => { setGalleryOpen(true); setPhotoIndex(0) }} onLetter={() => setLetterOpen(true)} playing={playing} youtubeOpen={youtubeOpen} onPlay={toggleMusic} audioUrl={audioUrl} onAudioUpload={onAudioUpload} volume={volume} onVolume={setVolume} toast={toast} flash={flash} />
+      <PhoneHud joystick={joystick} zone={zone} active={active} onActive={() => setActive((value) => value === 'boy' ? 'girl' : 'boy')} onTeleport={teleport} onHug={doHug} onPhoto={takePhoto} onInteract={interact} onGallery={() => { setGalleryOpen(true); setPhotoIndex(0) }} onLetter={() => setLetterOpen(true)} playing={playing} onPlay={toggleMusic} audioUrl={audioUrl} onAudioUpload={onAudioUpload} volume={volume} onVolume={setVolume} toast={toast} flash={flash} />
       <audio ref={audio} src={audioUrl || undefined} loop onEnded={() => setPlaying(false)} />
       <PhotoModal open={galleryOpen} photos={photos} index={photoIndex} onClose={() => setGalleryOpen(false)} onChange={setPhotoIndex} onUpload={onPhotoUpload} onDelete={deletePhoto} onCaption={updateCaption} />
       <LoveLetter open={letterOpen} onClose={() => setLetterOpen(false)} />
