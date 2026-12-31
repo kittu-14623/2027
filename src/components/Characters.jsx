@@ -1,12 +1,28 @@
+import React, { forwardRef, useRef } from 'react'
 import { Float, Text } from '@react-three/drei'
-import React from 'react'
+import { useFrame } from '@react-three/fiber'
 
-export function Character({ name, hair, clothes, position, rotation = 0, walking = false, hugging = false, time = 0 }) {
-  const bob = walking ? Math.abs(Math.sin(time * 8)) * 0.09 : Math.sin(time * 2) * 0.025
-  const armSwing = walking ? Math.sin(time * 8) * 0.35 : 0
+export const Character = forwardRef(function Character({ name, hair, clothes, position, walking = false, hugging = false }, forwardedRef) {
+  const body = useRef(null)
+  const leftArm = useRef(null)
+  const rightArm = useRef(null)
+  const leftLeg = useRef(null)
+  const rightLeg = useRef(null)
+
+  useFrame(({ clock }) => {
+    const time = clock.elapsedTime
+    const moving = forwardedRef?.current?.userData.walking ?? walking
+    const embracing = forwardedRef?.current?.userData.hugging ?? hugging
+    if (body.current) body.current.position.y = moving ? Math.abs(Math.sin(time * 8)) * 0.08 : Math.sin(time * 2) * 0.022
+    if (leftArm.current) leftArm.current.rotation.z = embracing ? -1.15 : moving ? Math.sin(time * 8) * 0.28 : 0
+    if (rightArm.current) rightArm.current.rotation.z = embracing ? 1.15 : moving ? -Math.sin(time * 8) * 0.28 : 0
+    if (leftLeg.current) leftLeg.current.rotation.x = moving ? Math.sin(time * 8) * 0.35 : 0
+    if (rightLeg.current) rightLeg.current.rotation.x = moving ? -Math.sin(time * 8) * 0.35 : 0
+  })
+
   return (
-    <group position={position} rotation={[0, rotation, 0]}>
-      <group position={[0, bob, 0]}>
+    <group ref={forwardedRef} position={position}>
+      <group ref={body}>
         <mesh castShadow position={[0, 1.05, 0]}>
           <capsuleGeometry args={[0.34, 0.52, 5, 10]} /><meshStandardMaterial color={clothes} roughness={0.82} />
         </mesh>
@@ -18,16 +34,16 @@ export function Character({ name, hair, clothes, position, rotation = 0, walking
         </mesh>
         <mesh position={[-0.105, 1.73, 0.285]}><sphereGeometry args={[0.025, 8, 8]} /><meshStandardMaterial color="#34262c" /></mesh>
         <mesh position={[0.105, 1.73, 0.285]}><sphereGeometry args={[0.025, 8, 8]} /><meshStandardMaterial color="#34262c" /></mesh>
-        <mesh castShadow position={[-0.16, 0.44 + (walking ? Math.sin(time * 8) * 0.06 : 0), 0]}>
+        <mesh ref={leftLeg} castShadow position={[-0.16, 0.44, 0]}>
           <capsuleGeometry args={[0.12, 0.44, 4, 8]} /><meshStandardMaterial color="#d9a486" />
         </mesh>
-        <mesh castShadow position={[0.16, 0.44 - (walking ? Math.sin(time * 8) * 0.06 : 0), 0]}>
+        <mesh ref={rightLeg} castShadow position={[0.16, 0.44, 0]}>
           <capsuleGeometry args={[0.12, 0.44, 4, 8]} /><meshStandardMaterial color="#d9a486" />
         </mesh>
-        <mesh castShadow position={[-0.41, 1.17, 0]} rotation={[0, 0, hugging ? -1.3 : armSwing]}>
+        <mesh ref={leftArm} castShadow position={[-0.41, 1.17, 0]}>
           <capsuleGeometry args={[0.105, 0.43, 4, 8]} /><meshStandardMaterial color={clothes} />
         </mesh>
-        <mesh castShadow position={[0.41, 1.17, 0]} rotation={[0, 0, hugging ? 1.3 : -armSwing]}>
+        <mesh ref={rightArm} castShadow position={[0.41, 1.17, 0]}>
           <capsuleGeometry args={[0.105, 0.43, 4, 8]} /><meshStandardMaterial color={clothes} />
         </mesh>
       </group>
@@ -36,4 +52,4 @@ export function Character({ name, hair, clothes, position, rotation = 0, walking
       </Float>
     </group>
   )
-}
+})

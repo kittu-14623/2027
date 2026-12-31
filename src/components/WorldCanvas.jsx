@@ -7,6 +7,11 @@ import { FOLLOW_DISTANCE, HUG_DISTANCE, ZONES, slidePastFurniture } from '../wor
 
 const initialBoy = new THREE.Vector3(-0.42, 0, 2.8)
 const initialGirl = new THREE.Vector3(0.42, 0, 2.8)
+const destinations = {
+  meet: [0, 0, 3],
+  gallery: [3.15, 0, -2.1],
+  tv: [-3, 0, -1.55],
+}
 
 function Sofa() {
   return <group position={[1.8, 0, 1.2]}>
@@ -18,9 +23,7 @@ function Sofa() {
 }
 
 function GalleryFrames({ onOpen }) {
-  const frames = [
-    { x: 1.5, color: '#d9b58e' }, { x: 3.25, color: '#a7b8a4' }, { x: 4.45, color: '#dca9a4' },
-  ]
+  const frames = [{ x: 1.5, color: '#d9b58e' }, { x: 3.25, color: '#a7b8a4' }, { x: 4.45, color: '#dca9a4' }]
   return <group>
     {frames.map(({ x, color }, i) => <group key={x} position={[x, 2.1, -5.02]} onClick={(event) => { event.stopPropagation(); onOpen() }}>
       <mesh castShadow><boxGeometry args={[0.94, 1.12, 0.12]} /><meshStandardMaterial color="#b68a63" /></mesh>
@@ -41,15 +44,21 @@ function TV({ playing, onInteract }) {
   </group>
 }
 
-function WorldScene({ input, joystick, active, hugging, playing, onZoneChange, onGallery, onTV, onGl }) {
+function WorldScene({ input, joystick, active, hugging, playing, teleport, onZoneChange, onGallery, onTV }) {
   const boy = useRef(null)
   const girl = useRef(null)
   const positions = useRef({ boy: initialBoy.clone(), girl: initialGirl.clone() })
   const cameraTarget = useRef(new THREE.Vector3())
   const zoneRef = useRef('Living room')
-  const tmp = useRef({ old: new THREE.Vector3(), direction: new THREE.Vector3(), midpoint: new THREE.Vector3() })
+  const tmp = useRef({ old: new THREE.Vector3(), direction: new THREE.Vector3(), midpoint: new THREE.Vector3(), hugBoy: new THREE.Vector3(), hugGirl: new THREE.Vector3() })
 
-  useEffect(() => { onGl?.(true) }, [onGl])
+  useEffect(() => {
+    if (!teleport) return
+    const [x, y, z] = destinations[teleport.place] || destinations.meet
+    positions.current.boy.set(x - 0.38, y, z)
+    positions.current.girl.set(x + 0.38, y, z)
+  }, [teleport?.id])
+
   useFrame(({ camera }, rawDelta) => {
     const dt = Math.min(rawDelta, 0.05)
     const elapsed = performance.now() / 1000
@@ -60,11 +69,15 @@ function WorldScene({ input, joystick, active, hugging, playing, onZoneChange, o
     const leaderGroup = leaderName === 'boy' ? boy.current : girl.current
     const followerGroup = followerName === 'boy' ? boy.current : girl.current
     const old = tmp.current.old.copy(leader)
+    let leaderWalking = false
+    let followerWalking = false
 
     if (hugging) {
       const mid = tmp.current.midpoint.copy(positions.current.boy).add(positions.current.girl).multiplyScalar(0.5)
-      positions.current.boy.lerp(tmp.current.direction.copy(mid).add(new THREE.Vector3(-HUG_DISTANCE / 2, 0, 0)), Math.min(1, dt * 3))
-      positions.current.girl.lerp(tmp.current.direction.copy(mid).add(new THREE.Vector3(HUG_DISTANCE / 2, 0, 0)), Math.min(1, dt * 3))
+      const hugBoy = tmp.current.hugBoy.copy(mid).add(new THREE.Vector3(-HUG_DISTANCE / 2, 0, 0))
+      const hugGirl = tmp.current.hugGirl.copy(mid).add(new THREE.Vector3(HUG_DISTANCE / 2, 0, 0))
+      positions.current.boy.lerp(hugBoy, Math.min(1, dt * 3))
+      positions.current.girl.lerp(hugGirl, Math.min(1, dt * 3))
     } else {
       let x = input.current.x + joystick.current.x
       let z = input.current.z + joystick.current.z
@@ -73,6 +86,7 @@ function WorldScene({ input, joystick, active, hugging, playing, onZoneChange, o
       if (magnitude > 0.04) {
         leader.x += x * 2.45 * dt
         leader.z += z * 2.45 * dt
+        leaderWalking = true
         if (leaderGroup) leaderGroup.rotation.y = Math.atan2(x, z)
       }
       slidePastFurniture(leader, old)
@@ -83,6 +97,7 @@ function WorldScene({ input, joystick, active, hugging, playing, onZoneChange, o
         tmp.current.old.copy(follower)
         follower.addScaledVector(direction, Math.min(distance - FOLLOW_DISTANCE, 1.9 * dt))
         slidePastFurniture(follower, tmp.current.old)
+        followerWalking = true
         if (followerGroup) followerGroup.rotation.y = Math.atan2(direction.x, direction.z)
       } else if (followerGroup) {
         const direction = tmp.current.direction.subVectors(leader, follower)
@@ -90,8 +105,16 @@ function WorldScene({ input, joystick, active, hugging, playing, onZoneChange, o
       }
     }
 
-    if (boy.current) boy.current.position.copy(positions.current.boy)
-    if (girl.current) girl.current.position.copy(positions.current.girl)
+    if (boy.current) {
+      boy.current.position.copy(positions.current.boy)
+      boy.current.userData.walking = leaderName === 'boy' ? leaderWalking : followerWalking
+      boy.current.userData.hugging = hugging
+    }
+    if (girl.current) {
+      girl.current.position.copy(positions.current.girl)
+      girl.current.userData.walking = leaderName === 'girl' ? leaderWalking : followerWalking
+      girl.current.userData.hugging = hugging
+    }
     const cameraPoint = active === 'boy' ? positions.current.boy : positions.current.girl
     cameraTarget.current.set(cameraPoint.x, 4.5, cameraPoint.z + 6.3)
     camera.position.lerp(cameraTarget.current, 1 - Math.exp(-dt * 2.2))
@@ -121,8 +144,8 @@ function WorldScene({ input, joystick, active, hugging, playing, onZoneChange, o
     <GalleryFrames onOpen={onGallery} />
     <mesh position={[-4.45, 1.55, 2.8]}><cylinderGeometry args={[0.07, 0.07, 2.5, 12]} /><meshStandardMaterial color="#614c49" /></mesh>
     <mesh position={[-4.45, 2.85, 2.8]}><coneGeometry args={[0.65, 0.8, 18]} /><meshStandardMaterial color="#e7ae72" emissive="#f3a45e" emissiveIntensity={0.55} /></mesh>
-    <Character ref={boy} name="Boy" hair="#40313a" clothes="#71869a" position={positions.current.boy} walking={!hugging && (Math.abs(input.current.x + joystick.current.x) + Math.abs(input.current.z + joystick.current.z) > 0.08)} hugging={hugging} time={performance.now() / 1000} />
-    <Character ref={girl} name="Girl" hair="#6f4543" clothes="#bd8290" position={positions.current.girl} walking={!hugging && positions.current.girl.distanceTo(positions.current.boy) > FOLLOW_DISTANCE} hugging={hugging} time={performance.now() / 1000} />
+    <Character ref={boy} name="Boy" hair="#40313a" clothes="#71869a" position={positions.current.boy} />
+    <Character ref={girl} name="Girl" hair="#6f4543" clothes="#bd8290" position={positions.current.girl} />
     {hugging && <Float speed={2} floatIntensity={0.4}><Text position={[0, 3.2, 2.6]} fontSize={0.7} color="#ffb7c5" outlineWidth={0.02} outlineColor="#fff2e9">♥</Text></Float>}
     <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 0]} onClick={(event) => { if (event.point.x > 0.5 && event.point.z < -2) onGallery() }}>
       <planeGeometry args={[10.2, 10.2]} /><meshBasicMaterial transparent opacity={0} />
