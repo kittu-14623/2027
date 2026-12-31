@@ -8,6 +8,11 @@ import { FOLLOW_DISTANCE, HUG_DISTANCE, ZONES, slidePastFurniture } from '../wor
 const initialBoy = new THREE.Vector3(-0.42, 0, 2.8)
 const initialGirl = new THREE.Vector3(0.42, 0, 2.8)
 const destinations = { meet: [0, 0, 3], gallery: [3.15, 0, -2.1], tv: [-3, 0, -1.55] }
+const zoneKeys = ['tv', 'gallery', 'meet']
+const hugOffsets = {
+  boy: new THREE.Vector3(-HUG_DISTANCE / 2, 0, 0),
+  girl: new THREE.Vector3(HUG_DISTANCE / 2, 0, 0),
+}
 
 function Sofa() {
   return <group position={[1.8, 0, 1.2]}>
@@ -33,9 +38,7 @@ function GalleryFrames({ onOpen }) {
 function TV({ playing, onInteract }) {
   return <group position={[-3, 0, -4.3]} onClick={(event) => { event.stopPropagation(); onInteract() }}>
     <mesh castShadow position={[0, 0.45, 0]}><boxGeometry args={[2.5, 0.72, 0.85]} /><meshStandardMaterial color="#87685b" roughness={0.8} /></mesh>
-    <mesh position={[0, 1.43, -0.07]}>
-      <boxGeometry args={[1.82, 1.22, 0.14]} /><meshStandardMaterial color="#201d26" metalness={0.3} roughness={0.3} />
-    </mesh>
+    <mesh position={[0, 1.43, -0.07]}><boxGeometry args={[1.82, 1.22, 0.14]} /><meshStandardMaterial color="#201d26" metalness={0.3} roughness={0.3} /></mesh>
     <mesh position={[0, 1.43, 0.015]}>
       <planeGeometry args={[1.65, 1.04]} /><meshStandardMaterial color={playing ? '#8b647f' : '#39343f'} emissive={playing ? '#cf769b' : '#594858'} emissiveIntensity={playing ? 1.15 : 0.35} />
       {playing && <group position={[0, 0, 0.02]}>{Array.from({ length: 5 }, (_, i) => <mesh key={i} position={[-0.6 + i * 0.3, -0.28 + (i % 2) * 0.1, 0]}><boxGeometry args={[0.1, 0.18 + (i % 3) * 0.12, 0.02]} /><meshStandardMaterial color="#ffe1c5" emissive="#ff9baf" emissiveIntensity={1} /></mesh>)}</group>}
@@ -73,10 +76,8 @@ function WorldScene({ input, joystick, active, hugging, playing, teleport, onZon
 
     if (hugging) {
       const mid = tmp.current.midpoint.copy(positions.current.boy).add(positions.current.girl).multiplyScalar(0.5)
-      const hugBoy = tmp.current.hugBoy.copy(mid).add(new THREE.Vector3(-HUG_DISTANCE / 2, 0, 0))
-      const hugGirl = tmp.current.hugGirl.copy(mid).add(new THREE.Vector3(HUG_DISTANCE / 2, 0, 0))
-      positions.current.boy.lerp(hugBoy, Math.min(1, dt * 3))
-      positions.current.girl.lerp(hugGirl, Math.min(1, dt * 3))
+      positions.current.boy.lerp(tmp.current.hugBoy.copy(mid).add(hugOffsets.boy), Math.min(1, dt * 3))
+      positions.current.girl.lerp(tmp.current.hugGirl.copy(mid).add(hugOffsets.girl), Math.min(1, dt * 3))
     } else {
       let x = input.current.x + joystick.current.x
       let z = input.current.z + joystick.current.z
@@ -111,8 +112,12 @@ function WorldScene({ input, joystick, active, hugging, playing, teleport, onZon
     camera.position.lerp(cameraTarget.current, 1 - Math.exp(-dt * 2.2))
     camera.lookAt(cameraPoint.x, 0.65, cameraPoint.z - 0.2)
 
-    const zone = ['tv', 'gallery', 'meet'].find((key) => Math.hypot(cameraPoint.x - ZONES[key].x, cameraPoint.z - ZONES[key].z) < ZONES[key].radius)
-    const label = zone === 'tv' ? 'Near the music corner' : zone === 'gallery' ? 'At the memory wall' : zone === 'meet' ? 'Together' : 'Living room'
+    let nearby = null
+    for (const key of zoneKeys) {
+      const zone = ZONES[key]
+      if (Math.hypot(cameraPoint.x - zone.x, cameraPoint.z - zone.z) < zone.radius) { nearby = key; break }
+    }
+    const label = nearby === 'tv' ? 'Near the music corner' : nearby === 'gallery' ? 'At the memory wall' : nearby === 'meet' ? 'Together' : 'Living room'
     if (label !== zoneRef.current) { zoneRef.current = label; onZoneChange(label) }
   })
 
