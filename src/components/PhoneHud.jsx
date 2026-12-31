@@ -65,7 +65,7 @@ export default function PhoneHud({ joystick, zone, active, onActive, onTeleport,
     <footer className="hud-bottom">
       <div className="movement-area"><Joystick joystick={joystick} /><small>MOVE</small></div>
       <div className="action-area">
-        <button className="switch-character" onClick={onActive}><span className="switch-avatar">{active === 'boy' ? 'Y' : 'P'}</span>Lead: {active === 'boy' ? 'You' : 'Priya'}</button>
+        <button className="switch-character" onClick={onActive}><span className="switch-avatar">{active === 'boy' ? 'D' : 'P'}</span>Lead: {active === 'boy' ? 'Dev' : 'Priya'}</button>
         <div className="action-row">
           <button className="action-button hug-action" onClick={onHug}><span className="action-icon"><Heart size={22} fill="currentColor" /></span><small>Hug</small></button>
           <button className="action-button photo-action" onClick={onPhoto}><span className="action-icon"><Camera size={22} /></span><small>Photo</small></button>

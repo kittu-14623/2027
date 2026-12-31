@@ -75,7 +75,7 @@ export default function App() {
   const joystick = useRef({ x: 0, z: 0 })
   const canvas = useRef(null)
   const audio = useRef(null)
-  const [active, setActive] = useState('boy')
+  const [active, setActive] = useState('girl')
   const [zone, setZone] = useState('Living room')
   const [destination, setDestination] = useState(null)
   const [hugging, setHugging] = useState(false)

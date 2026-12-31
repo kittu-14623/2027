@@ -152,7 +152,7 @@ function WorldScene({ input, joystick, active, hugging, playing, teleport, galle
     <Sofa /><TV playing={playing} onInteract={onTV} /><GalleryFrames images={galleryImages} onOpen={onGallery} />
     <mesh position={[-4.45, 1.55, 2.8]}><cylinderGeometry args={[0.07, 0.07, 2.5, 12]} /><meshStandardMaterial color="#614c49" /></mesh>
     <mesh position={[-4.45, 2.85, 2.8]}><coneGeometry args={[0.65, 0.8, 18]} /><meshStandardMaterial color="#e7ae72" emissive="#f3a45e" emissiveIntensity={0.55} /></mesh>
-    <Character ref={boy} name="You" hair="#40313a" clothes="#71869a" position={positions.current.boy} /><Character ref={girl} name="Priya" hair="#6f4543" clothes="#bd8290" position={positions.current.girl} />
+    <Character ref={boy} name="Dev" hair="#40313a" clothes="#71869a" position={positions.current.boy} /><Character ref={girl} name="Priya" hair="#6f4543" clothes="#bd8290" position={positions.current.girl} />
     {hugging && <HugEffect positions={positions} />}
     <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 0]} onClick={(event) => { if (event.point.x > 0.5 && event.point.z < -2) onGallery() }}><planeGeometry args={[10.2, 10.2]} /><meshBasicMaterial transparent opacity={0} /></mesh>
   </>
