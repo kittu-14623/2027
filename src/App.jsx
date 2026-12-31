@@ -6,7 +6,6 @@ import PhotoModal from './components/PhotoModal.jsx'
 import useMoveInput from './hooks/useMoveInput.js'
 
 const STORAGE_KEY = 'our-little-world-photos'
-const SAMPLE_TRACK = 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3'
 const STARTER_PHOTOS = [
   { src: 'https://images.unsplash.com/photo-1511988617509-a57c8a288659?auto=format&fit=crop&w=900&q=82', caption: 'A day worth remembering' },
   { src: 'https://images.unsplash.com/photo-1529333166437-7750a6dd5a70?auto=format&fit=crop&w=900&q=82', caption: 'Always better together' },
@@ -66,11 +65,41 @@ function ShutterSound() {
   }
 }
 
+function playAmbientChord(synth, chordIndex) {
+  const chords = [[261.63, 329.63, 392], [220, 261.63, 329.63], [174.61, 220, 261.63], [196, 246.94, 293.66]]
+  const now = synth.context.currentTime
+  for (const frequency of chords[chordIndex % chords.length]) {
+    const oscillator = synth.context.createOscillator()
+    const envelope = synth.context.createGain()
+    oscillator.type = 'sine'
+    oscillator.frequency.setValueAtTime(frequency, now)
+    envelope.gain.setValueAtTime(0.001, now)
+    envelope.gain.exponentialRampToValueAtTime(0.16, now + 0.35)
+    envelope.gain.exponentialRampToValueAtTime(0.001, now + 2.6)
+    oscillator.connect(envelope)
+    envelope.connect(synth.master)
+    oscillator.start(now)
+    oscillator.stop(now + 2.65)
+  }
+}
+
+function stopSynth(synth) {
+  if (synth.timer) window.clearInterval(synth.timer)
+  synth.timer = null
+  if (synth.context) {
+    const context = synth.context
+    synth.context = null
+    synth.master = null
+    context.close().catch((error) => console.error('Could not close the music audio context:', error))
+  }
+}
+
 export default function App() {
   const input = useMoveInput()
   const joystick = useRef({ x: 0, z: 0 })
   const canvas = useRef(null)
   const audio = useRef(null)
+  const synth = useRef({ context: null, master: null, timer: null })
   const [active, setActive] = useState('boy')
   const [zone, setZone] = useState('Living room')
   const [destination, setDestination] = useState(null)
@@ -99,12 +128,14 @@ export default function App() {
 
   useEffect(() => {
     if (audio.current) audio.current.volume = volume
+    if (synth.current.master) synth.current.master.gain.setValueAtTime(volume, synth.current.context.currentTime)
   }, [volume])
 
   useEffect(() => () => {
     clearTimeout(toastTimer.current)
     clearTimeout(hugTimer.current)
     clearTimeout(flashTimer.current)
+    stopSynth(synth.current)
     if (audioUrl.startsWith('blob:')) URL.revokeObjectURL(audioUrl)
   }, [audioUrl])
 
@@ -147,10 +178,28 @@ export default function App() {
 
   const toggleMusic = async () => {
     const player = audio.current
-    if (!player) return
-    if (playing) { player.pause(); setPlaying(false); return }
+    if (playing) {
+      if (audioUrl && player) player.pause()
+      else stopSynth(synth.current)
+      setPlaying(false)
+      return
+    }
     try {
-      await player.play()
+      if (audioUrl && player) await player.play()
+      else {
+        if (!synth.current.context) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext
+          if (!AudioContextClass) throw new Error('Web Audio is unavailable in this browser.')
+          synth.current.context = new AudioContextClass()
+          synth.current.master = synth.current.context.createGain()
+          synth.current.master.gain.setValueAtTime(volume, synth.current.context.currentTime)
+          synth.current.master.connect(synth.current.context.destination)
+        }
+        await synth.current.context.resume()
+        playAmbientChord(synth.current, 0)
+        let chord = 1
+        synth.current.timer = window.setInterval(() => playAmbientChord(synth.current, chord++), 2500)
+      }
       setPlaying(true)
     } catch (error) {
       console.error('Could not start music playback:', error)
@@ -169,7 +218,7 @@ export default function App() {
     const file = event.target.files?.[0]
     if (!file) return
     if (!file.type.startsWith('audio/')) { showToast('Choose an audio file to play.'); return }
-    if (audioUrl.startsWith('blob:')) URL.revokeObjectURL(audioUrl)
+    stopSynth(synth.current)
     setAudioUrl(URL.createObjectURL(file))
     setPlaying(false)
     showToast('Your song is ready to play ♫')
@@ -237,17 +286,8 @@ export default function App() {
         flash={flash}
       />
       <div className="made-with"><Sparkles size={11} /> a little world for two</div>
-      <audio ref={audio} src={audioUrl || SAMPLE_TRACK} loop onEnded={() => setPlaying(false)} />
-      <PhotoModal
-        open={galleryOpen}
-        photos={photos}
-        index={photoIndex}
-        onClose={() => setGalleryOpen(false)}
-        onChange={setPhotoIndex}
-        onUpload={onPhotoUpload}
-        onDelete={deletePhoto}
-        onCaption={updateCaption}
-      />
+      <audio ref={audio} src={audioUrl || undefined} loop onEnded={() => setPlaying(false)} />
+      <PhotoModal open={galleryOpen} photos={photos} index={photoIndex} onClose={() => setGalleryOpen(false)} onChange={setPhotoIndex} onUpload={onPhotoUpload} onDelete={deletePhoto} onCaption={updateCaption} />
       <div className="desktop-hint"><Music2 size={13} /> Use WASD or the arrow keys to explore</div>
     </div>
   </main>

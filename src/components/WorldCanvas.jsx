@@ -1,17 +1,13 @@
 import React, { useEffect, useRef } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
-import { Float, Text } from '@react-three/drei'
+import { Float, Html } from '@react-three/drei'
 import * as THREE from 'three'
 import { Character } from './Characters.jsx'
 import { FOLLOW_DISTANCE, HUG_DISTANCE, ZONES, slidePastFurniture } from '../worldBounds.js'
 
 const initialBoy = new THREE.Vector3(-0.42, 0, 2.8)
 const initialGirl = new THREE.Vector3(0.42, 0, 2.8)
-const destinations = {
-  meet: [0, 0, 3],
-  gallery: [3.15, 0, -2.1],
-  tv: [-3, 0, -1.55],
-}
+const destinations = { meet: [0, 0, 3], gallery: [3.15, 0, -2.1], tv: [-3, 0, -1.55] }
 
 function Sofa() {
   return <group position={[1.8, 0, 1.2]}>
@@ -38,8 +34,7 @@ function TV({ playing, onInteract }) {
   return <group position={[-3, 0, -4.3]} onClick={(event) => { event.stopPropagation(); onInteract() }}>
     <mesh castShadow position={[0, 0.45, 0]}><boxGeometry args={[2.5, 0.72, 0.85]} /><meshStandardMaterial color="#87685b" roughness={0.8} /></mesh>
     <mesh position={[0, 1.43, -0.07]}><boxGeometry args={[1.82, 1.22, 0.14]} /><meshStandardMaterial color="#201d26" metalness={0.3} roughness={0.3} /></mesh>
-    <mesh position={[0, 1.43, 0.015]}><planeGeometry args={[1.65, 1.04]} /><meshStandardMaterial color={playing ? '#8b647f' : '#39343f'} emissive={playing ? '#cf769b' : '#594858'} emissiveIntensity={playing ? 1.15 : 0.35} /></mesh>
-    {playing && Array.from({ length: 5 }, (_, i) => <mesh key={i} position={[-0.6 + i * 0.3, 1.15 + (i % 2) * 0.1, 0.035]}><boxGeometry args={[0.1, 0.18 + (i % 3) * 0.12, 0.02]} /><meshStandardMaterial color="#ffe1c5" emissive="#ff9baf" emissiveIntensity={1} /></mesh>)}
+    <mesh position={[0, 1.43, 0.015]}><planeGeometry args={[1.65, 1.04]} /><meshStandardMaterial color={playing ? '#8b647f' : '#39343f'} emissive={playing ? '#cf769b' : '#594858'} emissiveIntensity={playing ? 1.15 : 0.35} />{playing && <group position={[0, 0, 0.02]}>{Array.from({ length: 5 }, (_, i) => <mesh key={i} position={[-0.6 + i * 0.3, -0.28 + (i % 2) * 0.1, 0]}><boxGeometry args={[0.1, 0.18 + (i % 3) * 0.12, 0.02]} /><meshStandardMaterial color="#ffe1c5" emissive="#ff9baf" emissiveIntensity={1} /></mesh>)}</group>}</mesh>
     <mesh position={[0, 0.9, 0]}><boxGeometry args={[0.12, 0.3, 0.12]} /><meshStandardMaterial color="#26232a" /></mesh>
   </group>
 }
@@ -61,7 +56,6 @@ function WorldScene({ input, joystick, active, hugging, playing, teleport, onZon
 
   useFrame(({ camera }, rawDelta) => {
     const dt = Math.min(rawDelta, 0.05)
-    const elapsed = performance.now() / 1000
     const leaderName = active === 'boy' ? 'boy' : 'girl'
     const followerName = leaderName === 'boy' ? 'girl' : 'boy'
     const leader = positions.current[leaderName]
@@ -146,7 +140,7 @@ function WorldScene({ input, joystick, active, hugging, playing, teleport, onZon
     <mesh position={[-4.45, 2.85, 2.8]}><coneGeometry args={[0.65, 0.8, 18]} /><meshStandardMaterial color="#e7ae72" emissive="#f3a45e" emissiveIntensity={0.55} /></mesh>
     <Character ref={boy} name="Boy" hair="#40313a" clothes="#71869a" position={positions.current.boy} />
     <Character ref={girl} name="Girl" hair="#6f4543" clothes="#bd8290" position={positions.current.girl} />
-    {hugging && <Float speed={2} floatIntensity={0.4}><Text position={[0, 3.2, 2.6]} fontSize={0.7} color="#ffb7c5" outlineWidth={0.02} outlineColor="#fff2e9">♥</Text></Float>}
+    {hugging && <Float speed={2} floatIntensity={0.4}><Html position={[0, 3.2, 2.6]} center><span className="world-heart">♥</span></Html></Float>}
     <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 0]} onClick={(event) => { if (event.point.x > 0.5 && event.point.z < -2) onGallery() }}>
       <planeGeometry args={[10.2, 10.2]} /><meshBasicMaterial transparent opacity={0} />
     </mesh>

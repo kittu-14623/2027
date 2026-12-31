@@ -48,6 +48,7 @@ button { color: inherit; }
 .hug-action .action-icon { color: #ffc0c3; background: rgba(115,69,84,.75); }
 .photo-action .action-icon { color: #f9debd; }
 .interact-action .action-icon { color: #d5e6c8; }
+.interact-action.nearby .action-icon { border-color: #d5e6c8; box-shadow: 0 0 16px rgba(213,230,200,.45); }
 .action-button small { font-size: 9px; letter-spacing: 0; }
 .keyboard-hint { color: rgba(255,241,231,.58); font-size: 9px; text-align: right; }
 .toast { position: absolute; left: 50%; bottom: 211px; transform: translateX(-50%); max-width: calc(100% - 40px); white-space: nowrap; padding: 10px 15px; border: 1px solid rgba(255,255,255,.18); border-radius: 100px; color: #fff7f0; background: rgba(43,35,46,.91); box-shadow: 0 7px 25px rgba(0,0,0,.22); font-size: 11px; animation: toast-in .2s ease-out; }
@@ -56,7 +57,6 @@ button { color: inherit; }
 @keyframes flash-out { to { opacity: 0; } }
 @keyframes toast-in { from { opacity: 0; margin-bottom: -6px; } to { opacity: 1; margin-bottom: 0; } }
 .made-with { position: absolute; right: 23px; bottom: 179px; display: flex; gap: 5px; align-items: center; color: rgba(255,241,231,.5); font-size: 9px; pointer-events: none; }
-.desktop-hint { display: none; }
 .modal-backdrop { position: absolute; z-index: 10; inset: 0; display: grid; place-items: center; padding: 20px; background: rgba(17,14,20,.63); backdrop-filter: blur(7px); pointer-events: auto; }
 .photo-modal { width: min(100%, 360px); max-height: 94%; overflow: auto; padding: 21px; border: 1px solid rgba(255,255,255,.28); border-radius: 27px; background: linear-gradient(150deg,#f6e9df,#ead8d2); color: #44373d; box-shadow: 0 20px 60px rgba(0,0,0,.35); }
 .modal-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; }
@@ -80,21 +80,9 @@ button { color: inherit; }
 .empty-gallery h3 { margin: 12px 0 4px; font-family: 'Playfair Display',serif; }
 .empty-gallery p { max-width: 230px; margin: 0 0 16px; color: #89777e; font-size: 11px; line-height: 1.6; }
 .modal-footnote { margin: 15px 0 0; color: #a58e92; text-align: center; font-family: 'Playfair Display',serif; font-size: 10px; font-style: italic; }
+.world-name { padding: 3px 8px; border: 1px solid rgba(255,255,255,.25); border-radius: 20px; color: #fff8ed; background: rgba(49,39,48,.72); font-size: 11px; white-space: nowrap; }
+.world-heart { color: #ffb7c5; font-size: 30px; text-shadow: 0 0 12px #ff9eae; }
 .webgl-fallback { position: absolute; inset: 0; display: grid; place-items: center; padding: 40px; color: #fff5ee; text-align: center; }
-@media (min-width: 700px) {
-  .phone-frame { height: min(900px, calc(100svh - 80px)); border-radius: 40px; }
-  .desktop-hint { position: absolute; display: flex; justify-content: center; align-items: center; gap: 6px; left: 0; right: 0; bottom: -26px; color: rgba(255,255,255,.48); font-size: 10px; pointer-events: none; }
-}
-@media (max-width: 480px) {
-  .app-shell { padding: 0; }
-  .phone-frame { width: 100%; height: 100svh; min-height: 560px; border: 0; border-radius: 0; box-shadow: none; }
-  .hud { padding-left: 17px; padding-right: 17px; }
-  .music-card { width: min(100%, 285px); }
-}
-@media (max-height: 700px) {
-  .phone-frame { min-height: 0; }
-  .joystick { width: 86px; height: 86px; }
-  .toast { bottom: 176px; }
-  .made-with { bottom: 150px; }
-  .action-icon { width: 43px; height: 43px; }
-}
+@media (min-width: 700px) { .phone-frame { height: min(900px, calc(100svh - 80px)); border-radius: 40px; } .desktop-hint { position: absolute; display: flex; justify-content: center; align-items: center; gap: 6px; left: 0; right: 0; bottom: -26px; color: rgba(255,255,255,.48); font-size: 10px; pointer-events: none; } }
+@media (max-width: 480px) { .app-shell { padding: 0; } .phone-frame { width: 100%; height: 100svh; min-height: 560px; border: 0; border-radius: 0; box-shadow: none; } .hud { padding-left: 17px; padding-right: 17px; } .music-card { width: min(100%, 285px); } }
+@media (max-height: 700px) { .phone-frame { min-height: 0; } .joystick { width: 86px; height: 86px; } .toast { bottom: 176px; } .made-with { bottom: 150px; } .action-icon { width: 43px; height: 43px; } }
