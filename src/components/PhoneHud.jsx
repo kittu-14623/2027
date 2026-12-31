@@ -1,5 +1,5 @@
 import React, { useRef } from 'react'
-import { Camera, Heart, Image, MapPin, Music2, Pause, Play, Radio, Users, Volume2 } from 'lucide-react'
+import { Camera, Heart, Image, Mail, MapPin, Music2, Pause, Play, Radio, Users, Volume2 } from 'lucide-react'
 
 function Joystick({ joystick }) {
   const base = useRef(null)
@@ -26,7 +26,7 @@ function Joystick({ joystick }) {
   </div>
 }
 
-export default function PhoneHud({ joystick, zone, active, onActive, onTeleport, onHug, onPhoto, onInteract, onGallery, playing, onPlay, audioUrl, onAudioUpload, volume, onVolume, toast, flash }) {
+export default function PhoneHud({ joystick, zone, active, onActive, onTeleport, onHug, onPhoto, onInteract, onGallery, onLetter, playing, youtubeOpen, onPlay, audioUrl, onAudioUpload, volume, onVolume, toast, flash }) {
   const fileInput = useRef(null)
   const near = zone.includes('music') || zone.includes('memory') || zone === 'Together'
   return <div className="hud">
@@ -39,22 +39,33 @@ export default function PhoneHud({ joystick, zone, active, onActive, onTeleport,
       <button onClick={() => onTeleport('meet')}><Users size={14} /> Meet</button>
       <button onClick={() => onTeleport('gallery')}><Image size={14} /> Gallery</button>
       <button onClick={() => onTeleport('tv')}><Music2 size={14} /> Music</button>
+      <button onClick={onLetter}><Mail size={14} /> Letter</button>
     </nav>
     <div className="hud-spacer" />
     {toast && <div className="toast"><span>♡</span>{toast}</div>}
     {flash && <div className="camera-flash" />}
     <section className="music-card" aria-label="Music player">
       <div className="music-cover"><Radio size={17} /></div>
-      <div className="track-info"><strong>{audioUrl ? 'Your song' : 'Golden Hour'}</strong><small>{playing ? 'Playing in the room' : 'A little soundtrack'}</small></div>
+      <div className="track-info"><strong>{audioUrl ? 'Your song' : 'New Year song'}</strong><small>{playing ? 'Playing for Priya ♫' : 'A little song for Priya'}</small></div>
       <button className="play-button" onClick={onPlay} aria-label={playing ? 'Pause music' : 'Play music'}>{playing ? <Pause size={17} /> : <Play size={17} />}</button>
       <button className="tiny-button" onClick={() => fileInput.current?.click()} aria-label="Choose music"><Music2 size={16} /></button>
       <input ref={fileInput} type="file" accept="audio/*" hidden onChange={onAudioUpload} />
-      {playing && <div className="volume-control"><Volume2 size={14} /><input aria-label="Volume" type="range" min="0" max="1" step="0.01" value={volume} onChange={(event) => onVolume(Number(event.target.value))} /></div>}
+      {playing && audioUrl && <div className="volume-control"><Volume2 size={14} /><input aria-label="Volume" type="range" min="0" max="1" step="0.01" value={volume} onChange={(event) => onVolume(Number(event.target.value))} /></div>}
     </section>
+    {youtubeOpen && !audioUrl && <div className="youtube-player-wrap">
+      <iframe
+        title="New Year song for Priya"
+        src="https://www.youtube-nocookie.com/embed/caq00rBc5Y8?autoplay=1&playsinline=1&rel=0"
+        allow="autoplay; encrypted-media; picture-in-picture"
+        referrerPolicy="strict-origin-when-cross-origin"
+        allowFullScreen
+      />
+      <a href="https://www.youtube.com/watch?v=caq00rBc5Y8" target="_blank" rel="noopener noreferrer">Open song on YouTube</a>
+    </div>}
     <footer className="hud-bottom">
       <div className="movement-area"><Joystick joystick={joystick} /><small>MOVE</small></div>
       <div className="action-area">
-        <button className="switch-character" onClick={onActive}><span className="switch-avatar">{active === 'boy' ? 'B' : 'G'}</span>Lead: {active === 'boy' ? 'Boy' : 'Girl'}</button>
+        <button className="switch-character" onClick={onActive}><span className="switch-avatar">{active === 'boy' ? 'Y' : 'P'}</span>Lead: {active === 'boy' ? 'You' : 'Priya'}</button>
         <div className="action-row">
           <button className="action-button hug-action" onClick={onHug}><span className="action-icon"><Heart size={22} fill="currentColor" /></span><small>Hug</small></button>
           <button className="action-button photo-action" onClick={onPhoto}><span className="action-icon"><Camera size={22} /></span><small>Photo</small></button>

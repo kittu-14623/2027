@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react'
-import { Canvas, useFrame } from '@react-three/fiber'
+import { Canvas, useFrame, useLoader } from '@react-three/fiber'
 import { Float, Html } from '@react-three/drei'
 import * as THREE from 'three'
 import { Character } from './Characters.jsx'
@@ -23,14 +23,15 @@ function Sofa() {
   </group>
 }
 
-function GalleryFrames({ onOpen }) {
+function GalleryFrames({ onOpen, images }) {
+  const textures = useLoader(THREE.TextureLoader, images)
+  textures.forEach((texture) => { texture.colorSpace = THREE.SRGBColorSpace })
   const frames = [{ x: 1.5, color: '#d9b58e' }, { x: 3.25, color: '#a7b8a4' }, { x: 4.45, color: '#dca9a4' }]
   return <group>
-    {frames.map(({ x, color }, i) => <group key={x} position={[x, 2.1, -5.02]} onClick={(event) => { event.stopPropagation(); onOpen() }}>
+    {frames.map(({ x }, i) => <group key={x} position={[x, 2.1, -5.02]} onClick={(event) => { event.stopPropagation(); onOpen() }}>
       <mesh castShadow><boxGeometry args={[0.94, 1.12, 0.12]} /><meshStandardMaterial color="#b68a63" /></mesh>
       <mesh position={[0, 0, 0.067]}><boxGeometry args={[0.76, 0.91, 0.012]} /><meshStandardMaterial color="#f0e2cf" /></mesh>
-      <mesh position={[0, -0.04, 0.079]}><planeGeometry args={[0.66, 0.55]} /><meshStandardMaterial color={color} roughness={1} /></mesh>
-      <mesh position={[0, -0.05, 0.09]}><circleGeometry args={[0.16, 18]} /><meshStandardMaterial color={['#e8c29b', '#d3b1a1', '#a77a70'][i]} /></mesh>
+      <mesh position={[0, -0.04, 0.079]}><planeGeometry args={[0.55, 0.83]} /><meshStandardMaterial map={textures[i]} roughness={1} /></mesh>
     </group>)}
   </group>
 }
@@ -47,7 +48,21 @@ function TV({ playing, onInteract }) {
   </group>
 }
 
-function WorldScene({ input, joystick, active, hugging, playing, teleport, onZoneChange, onGallery, onTV }) {
+function HugEffect({ positions }) {
+  const group = useRef(null)
+  const midpoint = useRef(new THREE.Vector3())
+  useFrame(() => {
+    if (!group.current) return
+    group.current.position.copy(midpoint.current.copy(positions.current.boy).add(positions.current.girl).multiplyScalar(0.5))
+  })
+  return <group ref={group}>
+    <Float speed={2} floatIntensity={0.3}>
+      <Html position={[0, 2.8, 0]} center><span className="world-heart">♥　♥</span></Html>
+    </Float>
+  </group>
+}
+
+function WorldScene({ input, joystick, active, hugging, playing, teleport, galleryImages, onZoneChange, onGallery, onTV }) {
   const boy = useRef(null)
   const girl = useRef(null)
   const positions = useRef({ boy: initialBoy.clone(), girl: initialGirl.clone() })
@@ -78,6 +93,8 @@ function WorldScene({ input, joystick, active, hugging, playing, teleport, onZon
       const mid = tmp.current.midpoint.copy(positions.current.boy).add(positions.current.girl).multiplyScalar(0.5)
       positions.current.boy.lerp(tmp.current.hugBoy.copy(mid).add(hugOffsets.boy), Math.min(1, dt * 3))
       positions.current.girl.lerp(tmp.current.hugGirl.copy(mid).add(hugOffsets.girl), Math.min(1, dt * 3))
+      if (boy.current) boy.current.rotation.y = Math.PI / 3
+      if (girl.current) girl.current.rotation.y = -Math.PI / 3
     } else {
       let x = input.current.x + joystick.current.x
       let z = input.current.z + joystick.current.z
@@ -132,11 +149,11 @@ function WorldScene({ input, joystick, active, hugging, playing, teleport, onZon
     <mesh position={[-5.25, 2.5, 0]}><boxGeometry args={[0.15, 5, 10.5]} /><meshStandardMaterial color="#5d4c50" /></mesh>
     <mesh position={[5.25, 2.5, 0]}><boxGeometry args={[0.15, 5, 10.5]} /><meshStandardMaterial color="#58494e" /></mesh>
     <mesh position={[0, 4.95, 0]}><boxGeometry args={[10.5, 0.15, 10.5]} /><meshStandardMaterial color="#35313c" /></mesh>
-    <Sofa /><TV playing={playing} onInteract={onTV} /><GalleryFrames onOpen={onGallery} />
+    <Sofa /><TV playing={playing} onInteract={onTV} /><GalleryFrames images={galleryImages} onOpen={onGallery} />
     <mesh position={[-4.45, 1.55, 2.8]}><cylinderGeometry args={[0.07, 0.07, 2.5, 12]} /><meshStandardMaterial color="#614c49" /></mesh>
     <mesh position={[-4.45, 2.85, 2.8]}><coneGeometry args={[0.65, 0.8, 18]} /><meshStandardMaterial color="#e7ae72" emissive="#f3a45e" emissiveIntensity={0.55} /></mesh>
-    <Character ref={boy} name="Boy" hair="#40313a" clothes="#71869a" position={positions.current.boy} /><Character ref={girl} name="Girl" hair="#6f4543" clothes="#bd8290" position={positions.current.girl} />
-    {hugging && <Float speed={2} floatIntensity={0.4}><Html position={[0, 3.2, 2.6]} center><span className="world-heart">♥</span></Html></Float>}
+    <Character ref={boy} name="You" hair="#40313a" clothes="#71869a" position={positions.current.boy} /><Character ref={girl} name="Priya" hair="#6f4543" clothes="#bd8290" position={positions.current.girl} />
+    {hugging && <HugEffect positions={positions} />}
     <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 0]} onClick={(event) => { if (event.point.x > 0.5 && event.point.z < -2) onGallery() }}><planeGeometry args={[10.2, 10.2]} /><meshBasicMaterial transparent opacity={0} /></mesh>
   </>
 }

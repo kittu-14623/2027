@@ -3,20 +3,19 @@ import { Music2, Sparkles } from 'lucide-react'
 import WorldCanvas from './components/WorldCanvas.jsx'
 import PhoneHud from './components/PhoneHud.jsx'
 import PhotoModal from './components/PhotoModal.jsx'
+import LoveLetter from './components/LoveLetter.jsx'
 import useMoveInput from './hooks/useMoveInput.js'
+import priya1 from './assets/priya1.jpeg'
+import priya2 from './assets/priya2.jpeg'
+import priya3 from './assets/priya3.jpeg'
 
 const STORAGE_KEY = 'our-little-world-photos'
-
-function starterArt(background, accent, caption) {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 700"><defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="${background}"/><stop offset="1" stop-color="#443945"/></linearGradient></defs><rect width="900" height="700" fill="url(#g)"/><circle cx="680" cy="145" r="95" fill="#ffe4bf" opacity=".8"/><path d="M0 490Q190 360 380 480T900 440V700H0Z" fill="${accent}" opacity=".8"/><path d="M0 570Q230 450 450 565T900 515V700H0Z" fill="#5a4855" opacity=".82"/><circle cx="420" cy="375" r="76" fill="#f2c5a6"/><circle cx="535" cy="378" r="73" fill="#e9b6a9"/><path d="M330 585Q345 435 420 450Q492 452 505 600M450 600Q480 450 550 454Q628 463 650 600" fill="${accent}"/><text x="450" y="655" text-anchor="middle" fill="#fff4e8" font-family="serif" font-size="30">${caption}</text></svg>`
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
-}
-
 const STARTER_PHOTOS = [
-  { src: starterArt('#c2827d', '#bd8b73', 'A day worth remembering'), caption: 'A day worth remembering' },
-  { src: starterArt('#849392', '#bd988a', 'Always better together'), caption: 'Always better together' },
-  { src: starterArt('#bd907a', '#907783', 'Our favorite little moment'), caption: 'Our favorite little moment' },
+  { src: priya1, caption: 'A little New Year sparkle', custom: false },
+  { src: priya2, caption: 'One of my favorite smiles', custom: false },
+  { src: priya3, caption: 'A night to remember', custom: false },
 ]
+const GALLERY_IMAGES = STARTER_PHOTOS.map((photo) => photo.src)
 
 function loadPhotos() {
   try {
@@ -71,52 +70,24 @@ function ShutterSound() {
   }
 }
 
-function playAmbientChord(synth, chordIndex) {
-  const chords = [[261.63, 329.63, 392], [220, 261.63, 329.63], [174.61, 220, 261.63], [196, 246.94, 293.66]]
-  const now = synth.context.currentTime
-  for (const frequency of chords[chordIndex % chords.length]) {
-    const oscillator = synth.context.createOscillator()
-    const envelope = synth.context.createGain()
-    oscillator.type = 'sine'
-    oscillator.frequency.setValueAtTime(frequency, now)
-    envelope.gain.setValueAtTime(0.001, now)
-    envelope.gain.exponentialRampToValueAtTime(0.16, now + 0.35)
-    envelope.gain.exponentialRampToValueAtTime(0.001, now + 2.6)
-    oscillator.connect(envelope)
-    envelope.connect(synth.master)
-    oscillator.start(now)
-    oscillator.stop(now + 2.65)
-  }
-}
-
-function stopSynth(synth) {
-  if (synth.timer) window.clearInterval(synth.timer)
-  synth.timer = null
-  if (synth.context) {
-    const context = synth.context
-    synth.context = null
-    synth.master = null
-    context.close().catch((error) => console.error('Could not close the music audio context:', error))
-  }
-}
-
 export default function App() {
   const input = useMoveInput()
   const joystick = useRef({ x: 0, z: 0 })
   const canvas = useRef(null)
   const audio = useRef(null)
-  const synth = useRef({ context: null, master: null, timer: null })
   const [active, setActive] = useState('boy')
   const [zone, setZone] = useState('Living room')
   const [destination, setDestination] = useState(null)
   const [hugging, setHugging] = useState(false)
   const [playing, setPlaying] = useState(false)
+  const [youtubeOpen, setYoutubeOpen] = useState(false)
   const [volume, setVolume] = useState(0.55)
   const [audioUrl, setAudioUrl] = useState('')
   const [toast, setToast] = useState('')
   const [flash, setFlash] = useState(false)
   const [photos, setPhotos] = useState(loadPhotos)
   const [galleryOpen, setGalleryOpen] = useState(false)
+  const [letterOpen, setLetterOpen] = useState(false)
   const [photoIndex, setPhotoIndex] = useState(0)
   const toastTimer = useRef(null)
   const hugTimer = useRef(null)
@@ -134,14 +105,12 @@ export default function App() {
 
   useEffect(() => {
     if (audio.current) audio.current.volume = volume
-    if (synth.current.master) synth.current.master.gain.setValueAtTime(volume, synth.current.context.currentTime)
   }, [volume])
 
   useEffect(() => () => {
     clearTimeout(toastTimer.current)
     clearTimeout(hugTimer.current)
     clearTimeout(flashTimer.current)
-    stopSynth(synth.current)
     if (audioUrl.startsWith('blob:')) URL.revokeObjectURL(audioUrl)
   }, [audioUrl])
 
@@ -179,33 +148,25 @@ export default function App() {
     setHugging(true)
     showToast('A hug for your favorite person ♡')
     clearTimeout(hugTimer.current)
-    hugTimer.current = setTimeout(() => setHugging(false), 2400)
+    hugTimer.current = setTimeout(() => setHugging(false), 4000)
   }
 
   const toggleMusic = async () => {
     const player = audio.current
+    if (!audioUrl) {
+      const nextOpen = !youtubeOpen
+      setYoutubeOpen(nextOpen)
+      setPlaying(nextOpen)
+      showToast(nextOpen ? 'Your New Year song is playing ♫' : 'Music paused')
+      return
+    }
     if (playing) {
-      if (audioUrl && player) player.pause()
-      else stopSynth(synth.current)
+      player?.pause()
       setPlaying(false)
       return
     }
     try {
-      if (audioUrl && player) await player.play()
-      else {
-        if (!synth.current.context) {
-          const AudioContextClass = window.AudioContext || window.webkitAudioContext
-          if (!AudioContextClass) throw new Error('Web Audio is unavailable in this browser.')
-          synth.current.context = new AudioContextClass()
-          synth.current.master = synth.current.context.createGain()
-          synth.current.master.gain.setValueAtTime(volume, synth.current.context.currentTime)
-          synth.current.master.connect(synth.current.context.destination)
-        }
-        await synth.current.context.resume()
-        playAmbientChord(synth.current, 0)
-        let chord = 1
-        synth.current.timer = window.setInterval(() => playAmbientChord(synth.current, chord++), 2500)
-      }
+      await player.play()
       setPlaying(true)
     } catch (error) {
       console.error('Could not start music playback:', error)
@@ -224,7 +185,7 @@ export default function App() {
     const file = event.target.files?.[0]
     if (!file) return
     if (!file.type.startsWith('audio/')) { showToast('Choose an audio file to play.'); return }
-    stopSynth(synth.current)
+    setYoutubeOpen(false)
     setAudioUrl(URL.createObjectURL(file))
     setPlaying(false)
     showToast('Your song is ready to play ♫')
@@ -259,11 +220,12 @@ export default function App() {
 
   return <main className="app-shell">
     <div className="phone-frame">
-      <WorldCanvas input={input} joystick={joystick} active={active} hugging={hugging} playing={playing} teleport={destination} onZoneChange={setZone} onGallery={() => { setGalleryOpen(true); setPhotoIndex(0) }} onTV={() => { if (zone.includes('music')) toggleMusic(); else showToast('Come a little closer to the music corner.') }} onCanvas={(element) => { canvas.current = element }} />
+      <WorldCanvas input={input} joystick={joystick} active={active} hugging={hugging} playing={playing} teleport={destination} galleryImages={GALLERY_IMAGES} onZoneChange={setZone} onGallery={() => { setGalleryOpen(true); setPhotoIndex(0) }} onTV={() => { if (zone.includes('music')) toggleMusic(); else showToast('Come a little closer to the music corner.') }} onCanvas={(element) => { canvas.current = element }} />
       <div className="scene-vignette" />
-      <PhoneHud joystick={joystick} zone={zone} active={active} onActive={() => setActive((value) => value === 'boy' ? 'girl' : 'boy')} onTeleport={teleport} onHug={doHug} onPhoto={takePhoto} onInteract={interact} onGallery={() => { setGalleryOpen(true); setPhotoIndex(0) }} playing={playing} onPlay={toggleMusic} audioUrl={audioUrl} onAudioUpload={onAudioUpload} volume={volume} onVolume={setVolume} toast={toast} flash={flash} />
+      <PhoneHud joystick={joystick} zone={zone} active={active} onActive={() => setActive((value) => value === 'boy' ? 'girl' : 'boy')} onTeleport={teleport} onHug={doHug} onPhoto={takePhoto} onInteract={interact} onGallery={() => { setGalleryOpen(true); setPhotoIndex(0) }} onLetter={() => setLetterOpen(true)} playing={playing} youtubeOpen={youtubeOpen} onPlay={toggleMusic} audioUrl={audioUrl} onAudioUpload={onAudioUpload} volume={volume} onVolume={setVolume} toast={toast} flash={flash} />
       <audio ref={audio} src={audioUrl || undefined} loop onEnded={() => setPlaying(false)} />
       <PhotoModal open={galleryOpen} photos={photos} index={photoIndex} onClose={() => setGalleryOpen(false)} onChange={setPhotoIndex} onUpload={onPhotoUpload} onDelete={deletePhoto} onCaption={updateCaption} />
+      <LoveLetter open={letterOpen} onClose={() => setLetterOpen(false)} />
       <div className="desktop-hint"><Music2 size={13} /> Use WASD or the arrow keys to explore</div>
     </div>
   </main>

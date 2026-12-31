@@ -13,9 +13,16 @@ export const Character = forwardRef(function Character({ name, hair, clothes, po
     const time = clock.elapsedTime
     const moving = forwardedRef?.current?.userData.walking ?? walking
     const embracing = forwardedRef?.current?.userData.hugging ?? hugging
-    if (body.current) body.current.position.y = moving ? Math.abs(Math.sin(time * 8)) * 0.08 : Math.sin(time * 2) * 0.022
-    if (leftArm.current) leftArm.current.rotation.z = embracing ? -1.15 : moving ? Math.sin(time * 8) * 0.28 : 0
-    if (rightArm.current) rightArm.current.rotation.z = embracing ? 1.15 : moving ? -Math.sin(time * 8) * 0.28 : 0
+    if (body.current) {
+      body.current.position.y = moving ? Math.abs(Math.sin(time * 8)) * 0.08 : Math.sin(time * 2) * 0.022
+      body.current.rotation.z = embracing ? Math.sin(time * 2.5) * 0.035 : 0
+    }
+    if (leftArm.current) {
+      leftArm.current.rotation.set(embracing ? -1.3 : 0, 0, embracing ? 0.56 + Math.sin(time * 2.5) * 0.035 : moving ? Math.sin(time * 8) * 0.28 : 0)
+    }
+    if (rightArm.current) {
+      rightArm.current.rotation.set(embracing ? -1.3 : 0, 0, embracing ? -0.56 - Math.sin(time * 2.5) * 0.035 : moving ? -Math.sin(time * 8) * 0.28 : 0)
+    }
     if (leftLeg.current) leftLeg.current.rotation.x = moving ? Math.sin(time * 8) * 0.35 : 0
     if (rightLeg.current) rightLeg.current.rotation.x = moving ? -Math.sin(time * 8) * 0.35 : 0
   })
@@ -30,8 +37,14 @@ export const Character = forwardRef(function Character({ name, hair, clothes, po
         <mesh position={[0.105, 1.73, 0.285]}><sphereGeometry args={[0.025, 8, 8]} /><meshStandardMaterial color="#34262c" /></mesh>
         <mesh ref={leftLeg} castShadow position={[-0.16, 0.44, 0]}><capsuleGeometry args={[0.12, 0.44, 4, 8]} /><meshStandardMaterial color="#d9a486" /></mesh>
         <mesh ref={rightLeg} castShadow position={[0.16, 0.44, 0]}><capsuleGeometry args={[0.12, 0.44, 4, 8]} /><meshStandardMaterial color="#d9a486" /></mesh>
-        <mesh ref={leftArm} castShadow position={[-0.41, 1.17, 0]}><capsuleGeometry args={[0.105, 0.43, 4, 8]} /><meshStandardMaterial color={clothes} /></mesh>
-        <mesh ref={rightArm} castShadow position={[0.41, 1.17, 0]}><capsuleGeometry args={[0.105, 0.43, 4, 8]} /><meshStandardMaterial color={clothes} /></mesh>
+        <group ref={leftArm} position={[-0.37, 1.48, 0]}>
+          <mesh castShadow position={[0, -0.28, 0]}><capsuleGeometry args={[0.09, 0.34, 4, 8]} /><meshStandardMaterial color={clothes} /></mesh>
+          <mesh castShadow position={[0, -0.53, 0]}><sphereGeometry args={[0.095, 12, 10]} /><meshStandardMaterial color="#f1c8a5" roughness={0.85} /></mesh>
+        </group>
+        <group ref={rightArm} position={[0.37, 1.48, 0]}>
+          <mesh castShadow position={[0, -0.28, 0]}><capsuleGeometry args={[0.09, 0.34, 4, 8]} /><meshStandardMaterial color={clothes} /></mesh>
+          <mesh castShadow position={[0, -0.53, 0]}><sphereGeometry args={[0.095, 12, 10]} /><meshStandardMaterial color="#f1c8a5" roughness={0.85} /></mesh>
+        </group>
       </group>
       <Float speed={1.4} floatIntensity={0.12} rotationIntensity={0}>
         <Html position={[0, 2.35, 0]} center><span className="world-name">{name}</span></Html>
