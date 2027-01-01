@@ -1,6 +1,6 @@
-# Our Little World
+# Mela Nights
 
-A cozy, mobile-first 3D memory room built with React, Vite, Three.js, and React Three Fiber.
+A mobile-friendly 3D romantic game set in an open-air Indian mela and park, built with React, Vite, Three.js, and React Three Fiber. Dev and Priya can explore a lantern-lit garden with a Ferris wheel, food stalls, a tree swing, a rose proposal arch, and a music stage.
 
 ## Run locally
 
@@ -9,15 +9,16 @@ npm install
 npm run dev
 ```
 
-## Explore
+## Play
 
-- Move with the on-screen joystick or WASD / arrow keys; the companion follows and avoids room furniture.
-- Use Meet, Gallery, and Music to jump around the room.
-- Hug and Photo trigger character animations, heart feedback, and a saved canvas snapshot.
-- Add your own images, captions, and audio files. Photos are stored in this browser's local storage.
-- On desktop, the scene is framed like a phone; on mobile, it fills the screen.
+- Move Dev with the on-screen joystick or WASD / arrow keys; Priya follows.
+- Drag the scene to orbit the camera. Walk to the swing, proposal garden, or mela stage to reveal its action.
+- The swing starts a gentle sitting animation. Proposing triggers Priya's "Yes!", floating hearts, a walk together, and a hug.
+- Play the featured YouTube song at the stage, or choose an audio file from your device. Uploaded songs use Web Audio positional sound and get quieter as Dev walks away from the stage.
+- Use the camera button to download a PNG of the 3D scene. Settings adjust music volume, graphics quality, lighting, and reset Dev's position.
+- On-screen controls are designed for touch; the game also supports desktop keyboard input.
 
-The starter gallery artwork and background music are generated locally, so the experience works without external image or audio services. Uploaded media stays in your browser and is not sent to a server.
+The park environment is built from procedural Three.js geometry. The featured YouTube video requires an internet connection; audio files selected from your device stay in the browser and are not uploaded.
 
 ## GitHub Pages
 

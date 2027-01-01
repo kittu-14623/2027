@@ -1,232 +1,256 @@
-import React, { useEffect, useRef, useState } from 'react'
-import { Music2, Sparkles } from 'lucide-react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
+import { Music2 } from 'lucide-react'
 import WorldCanvas from './components/WorldCanvas.jsx'
 import PhoneHud from './components/PhoneHud.jsx'
-import PhotoModal from './components/PhotoModal.jsx'
-import LoveLetter from './components/LoveLetter.jsx'
 import useMoveInput from './hooks/useMoveInput.js'
-import priya1 from './assets/priya1.jpeg'
-import priya2 from './assets/priya2.jpeg'
-import priya3 from './assets/priya3.jpeg'
 
-const STORAGE_KEY = 'our-little-world-photos'
-const STARTER_PHOTOS = [
-  { src: priya1, caption: 'A little New Year sparkle', custom: false },
-  { src: priya2, caption: 'One of my favorite smiles', custom: false },
-  { src: priya3, caption: 'A night to remember', custom: false },
-]
-const GALLERY_IMAGES = STARTER_PHOTOS.map((photo) => photo.src)
-
-function loadPhotos() {
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY)
-    return saved ? [...JSON.parse(saved), ...STARTER_PHOTOS] : STARTER_PHOTOS
-  } catch (error) {
-    console.error('Could not load saved photos:', error)
-    return STARTER_PHOTOS
-  }
-}
-
-function imageToDataUrl(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onerror = () => reject(new Error('The selected photo could not be read.'))
-    reader.onload = () => {
-      const image = new Image()
-      image.onerror = () => reject(new Error('The selected file is not a readable image.'))
-      image.onload = () => {
-        const scale = Math.min(1, 1200 / Math.max(image.width, image.height))
-        const canvas = document.createElement('canvas')
-        canvas.width = Math.round(image.width * scale)
-        canvas.height = Math.round(image.height * scale)
-        canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height)
-        resolve(canvas.toDataURL('image/jpeg', 0.78))
-      }
-      image.src = reader.result
-    }
-    reader.readAsDataURL(file)
-  })
-}
-
-function ShutterSound() {
-  try {
-    const AudioContextClass = window.AudioContext || window.webkitAudioContext
-    if (!AudioContextClass) return
-    const context = new AudioContextClass()
-    const oscillator = context.createOscillator()
-    const gain = context.createGain()
-    oscillator.type = 'triangle'
-    oscillator.frequency.setValueAtTime(1150, context.currentTime)
-    oscillator.frequency.exponentialRampToValueAtTime(330, context.currentTime + 0.08)
-    gain.gain.setValueAtTime(0.11, context.currentTime)
-    gain.gain.exponentialRampToValueAtTime(0.001, context.currentTime + 0.1)
-    oscillator.connect(gain)
-    gain.connect(context.destination)
-    oscillator.start()
-    oscillator.stop(context.currentTime + 0.1)
-    oscillator.onended = () => context.close()
-  } catch (error) {
-    console.error('Could not play the camera sound:', error)
-  }
-}
+const PARK_START = { x: 0, y: 0, z: 13 }
 
 export default function App() {
   const input = useMoveInput()
   const joystick = useRef({ x: 0, z: 0 })
   const canvas = useRef(null)
   const audio = useRef(null)
-  const [active, setActive] = useState('girl')
-  const [zone, setZone] = useState('Living room')
-  const [destination, setDestination] = useState(null)
-  const [hugging, setHugging] = useState(false)
+  const audioNodes = useRef(null)
+  const actionTimers = useRef([])
+  const toastTimer = useRef(null)
+  const [zone, setZone] = useState('Park')
+  const [interaction, setInteraction] = useState('idle')
+  const [teleport, setTeleport] = useState(null)
   const [playing, setPlaying] = useState(false)
   const [youtubeOpen, setYoutubeOpen] = useState(false)
-  const [volume, setVolume] = useState(0.55)
+  const [musicSource, setMusicSource] = useState('youtube')
   const [audioUrl, setAudioUrl] = useState('')
+  const [audioName, setAudioName] = useState('')
+  const [volume, setVolume] = useState(0.65)
+  const [quality, setQuality] = useState('low')
+  const [lighting, setLighting] = useState('night')
+  const [musicOpen, setMusicOpen] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [hidden, setHidden] = useState(false)
   const [toast, setToast] = useState('')
-  const [flash, setFlash] = useState(false)
-  const [photos, setPhotos] = useState(loadPhotos)
-  const [galleryOpen, setGalleryOpen] = useState(false)
-  const [letterOpen, setLetterOpen] = useState(false)
-  const [photoIndex, setPhotoIndex] = useState(0)
-  const toastTimer = useRef(null)
-  const hugTimer = useRef(null)
-  const flashTimer = useRef(null)
-  const customPhotos = photos.filter((photo) => photo.custom)
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(customPhotos))
-    } catch (error) {
-      console.error('Could not save photos to this device:', error)
-      setToast('This device is out of photo storage. Remove a photo and try again.')
-    }
-  }, [photos])
-
-  useEffect(() => {
-    if (audio.current) audio.current.volume = volume
-  }, [volume])
-
-  useEffect(() => () => {
-    clearTimeout(toastTimer.current)
-    clearTimeout(hugTimer.current)
-    clearTimeout(flashTimer.current)
-    if (audioUrl.startsWith('blob:')) URL.revokeObjectURL(audioUrl)
-  }, [audioUrl])
-
-  const showToast = (message) => {
+  const showToast = useCallback((message) => {
     setToast(message)
     clearTimeout(toastTimer.current)
     toastTimer.current = setTimeout(() => setToast(''), 2800)
+  }, [])
+
+  const handleCanvas = useCallback((element) => { canvas.current = element }, [])
+
+  useEffect(() => () => {
+    if (audioUrl.startsWith('blob:')) URL.revokeObjectURL(audioUrl)
+  }, [audioUrl])
+
+  useEffect(() => () => {
+    clearTimeout(toastTimer.current)
+    actionTimers.current.forEach(clearTimeout)
+  }, [])
+
+  useEffect(() => () => {
+    if (audioNodes.current?.context) audioNodes.current.context.close()
+  }, [])
+
+  const changeVolume = (nextVolume) => {
+    setVolume(nextVolume)
+    const gain = audioNodes.current?.gain
+    if (gain) gain.gain.setTargetAtTime(nextVolume, audioNodes.current.context.currentTime, 0.04)
   }
 
-  const teleport = (place) => {
-    setDestination({ place, id: Date.now() })
-    if (place === 'meet') setZone('Together')
-    else if (place === 'gallery') setZone('At the memory wall')
-    else setZone('Near the music corner')
-  }
-
-  const takePhoto = () => {
-    if (!canvas.current) { showToast('Camera is getting ready—try again in a moment.'); return }
-    try {
-      const src = canvas.current.toDataURL('image/png')
-      setPhotos((current) => [{ src, caption: 'A little moment together', custom: true }, ...current])
-      setPhotoIndex(0)
-      setFlash(true)
-      ShutterSound()
-      clearTimeout(flashTimer.current)
-      flashTimer.current = setTimeout(() => setFlash(false), 180)
-      showToast('A little memory, saved ♡')
-    } catch (error) {
-      console.error('Could not capture the 3D scene:', error)
-      showToast('The photo could not be captured. Please try again.')
-    }
-  }
-
-  const doHug = () => {
-    setHugging(true)
-    showToast('A hug for your favorite person ♡')
-    clearTimeout(hugTimer.current)
-    hugTimer.current = setTimeout(() => setHugging(false), 4000)
-  }
-
-  const toggleMusic = async () => {
-    const player = audio.current
+  const playLocalSong = async () => {
     if (!audioUrl) {
-      const nextOpen = !youtubeOpen
-      setYoutubeOpen(nextOpen)
-      setPlaying(nextOpen)
-      showToast(nextOpen ? 'Your New Year song is playing ♫' : 'Music paused')
+      showToast('Choose a song from this device first.')
       return
     }
-    if (playing) {
-      player?.pause()
+    if (playing && musicSource === 'local') {
+      audio.current?.pause()
       setPlaying(false)
       return
     }
     try {
-      await player.play()
+      let nodes = audioNodes.current
+      if (!nodes) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext
+        if (!AudioContextClass) throw new Error('Web Audio is not supported in this browser.')
+        const context = new AudioContextClass()
+        const source = context.createMediaElementSource(audio.current)
+        const panner = context.createPanner()
+        const gain = context.createGain()
+        panner.panningModel = 'HRTF'
+        panner.distanceModel = 'inverse'
+        panner.refDistance = 2
+        panner.maxDistance = 42
+        panner.rolloffFactor = 1.4
+        panner.positionX.value = 0
+        panner.positionY.value = 2
+        panner.positionZ.value = -8
+        gain.gain.value = volume
+        source.connect(panner)
+        panner.connect(gain)
+        gain.connect(context.destination)
+        nodes = { context, source, panner, gain, listener: context.listener }
+        audioNodes.current = nodes
+      }
+      if (nodes.context.state === 'suspended') await nodes.context.resume()
+      await audio.current.play()
+      setMusicSource('local')
+      setYoutubeOpen(false)
       setPlaying(true)
     } catch (error) {
-      console.error('Could not start music playback:', error)
-      showToast('Music could not play. Try choosing another audio file.')
+      console.error('Could not start positional music playback:', error)
+      showToast(error.message || 'Music could not play. Try choosing another audio file.')
     }
   }
 
-  const interact = () => {
-    if (zone.includes('music')) { toggleMusic(); showToast(playing ? 'Music paused' : 'Now playing in the room ♫') }
-    else if (zone.includes('memory')) { setGalleryOpen(true); showToast('A wall full of little moments ♡') }
-    else if (zone === 'Together') doHug()
-    else showToast('Walk closer to the music corner or memory wall to interact.')
+  const toggleMusic = async () => {
+    if (musicSource === 'youtube') {
+      const nextOpen = !youtubeOpen
+      setYoutubeOpen(nextOpen)
+      setPlaying(nextOpen)
+      showToast(nextOpen ? 'Featured song sent to the stage ♫' : 'Music paused')
+      return
+    }
+    await playLocalSong()
+  }
+
+  const selectFeaturedSong = () => {
+    if (musicSource === 'local' && playing) audio.current?.pause()
+    setMusicSource('youtube')
+    setYoutubeOpen(true)
+    setPlaying(true)
+  }
+
+  const selectLocalSong = async () => {
+    if (youtubeOpen) setYoutubeOpen(false)
+    if (musicSource === 'local' && playing) {
+      audio.current?.pause()
+      setPlaying(false)
+      return
+    }
+    await playLocalSong()
   }
 
   const onAudioUpload = (event) => {
     const file = event.target.files?.[0]
     if (!file) return
-    if (!file.type.startsWith('audio/')) { showToast('Choose an audio file to play.'); return }
-    setYoutubeOpen(false)
-    setAudioUrl(URL.createObjectURL(file))
-    setPlaying(false)
-    showToast('Your song is ready to play ♫')
-    event.target.value = ''
-  }
-
-  const onPhotoUpload = async (event) => {
-    const file = event.target.files?.[0]
-    if (!file) return
-    if (!file.type.startsWith('image/')) { showToast('Choose an image file for your gallery.'); return }
-    try {
-      const src = await imageToDataUrl(file)
-      setPhotos((current) => [{ src, caption: '', custom: true }, ...current])
-      setPhotoIndex(0)
-      showToast('Added to your memory wall ♡')
-    } catch (error) {
-      console.error('Could not add photo:', error)
-      showToast(error.message)
+    if (!file.type.startsWith('audio/')) {
+      showToast('Choose an audio file to play.')
+      event.target.value = ''
+      return
     }
+    audio.current?.pause()
+    const nextUrl = URL.createObjectURL(file)
+    setAudioUrl(nextUrl)
+    setAudioName(file.name)
+    setMusicSource('local')
+    setYoutubeOpen(false)
+    setPlaying(false)
+    showToast('Song ready — press play to hear it around the park ♫')
     event.target.value = ''
   }
 
-  const deletePhoto = (index) => {
-    if (!photos[index]?.custom) return
-    setPhotos((current) => current.filter((_, photoIndex) => photoIndex !== index))
-    setPhotoIndex((current) => Math.max(0, Math.min(current, photos.length - 2)))
+  const runProposal = () => {
+    actionTimers.current.forEach(clearTimeout)
+    setInteraction('proposing')
+    showToast('A little question, under the roses…')
+    actionTimers.current = [
+      setTimeout(() => { setInteraction('yes'); showToast('She said yes! ♡') }, 2600),
+      setTimeout(() => setInteraction('together'), 4400),
+      setTimeout(() => setInteraction('hugging'), 7000),
+      setTimeout(() => setInteraction('idle'), 11200),
+    ]
   }
 
-  const updateCaption = (index, caption) => {
-    setPhotos((current) => current.map((photo, photoIndex) => photoIndex === index ? { ...photo, caption } : photo))
+  const onContextAction = () => {
+    if (zone === 'Swing') {
+      setInteraction((current) => current === 'sitting' ? 'idle' : 'sitting')
+      return
+    }
+    if (zone === 'Proposal garden') {
+      runProposal()
+      return
+    }
+    if (zone === 'Mela stage') setMusicOpen(true)
   }
 
-  return <main className="app-shell">
-    <div className="phone-frame">
-      <WorldCanvas input={input} joystick={joystick} active={active} hugging={hugging} playing={playing} youtubeOpen={youtubeOpen} teleport={destination} galleryImages={GALLERY_IMAGES} onZoneChange={setZone} onGallery={() => { setGalleryOpen(true); setPhotoIndex(0) }} onTV={() => { if (zone.includes('music')) toggleMusic(); else showToast('Come a little closer to the music corner.') }} onCanvas={(element) => { canvas.current = element }} />
-      <div className="scene-vignette" />
-      <PhoneHud joystick={joystick} zone={zone} active={active} onActive={() => setActive((value) => value === 'boy' ? 'girl' : 'boy')} onTeleport={teleport} onHug={doHug} onPhoto={takePhoto} onInteract={interact} onGallery={() => { setGalleryOpen(true); setPhotoIndex(0) }} onLetter={() => setLetterOpen(true)} playing={playing} onPlay={toggleMusic} audioUrl={audioUrl} onAudioUpload={onAudioUpload} volume={volume} onVolume={setVolume} toast={toast} flash={flash} />
+  const takePhoto = async () => {
+    if (!canvas.current) {
+      showToast('The camera is getting ready—try again in a moment.')
+      return
+    }
+    setHidden(true)
+    try {
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      const image = canvas.current.toDataURL('image/png')
+      const link = document.createElement('a')
+      link.href = image
+      link.download = `mela-nights-${new Date().toISOString().slice(0, 10)}.png`
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      showToast('A little moment saved to your photos ♡')
+    } catch (error) {
+      console.error('Could not save the park photo:', error)
+      showToast('The photo could not be saved. Please try again.')
+    } finally {
+      setHidden(false)
+    }
+  }
+
+  const resetPosition = () => {
+    actionTimers.current.forEach(clearTimeout)
+    setInteraction('idle')
+    setTeleport({ position: PARK_START, id: Date.now() })
+    setSettingsOpen(false)
+    showToast('Back to the mela entrance')
+  }
+
+  return <main className="app-shell park-shell">
+    <div className="phone-frame park-frame">
+      <WorldCanvas
+        input={input}
+        joystick={joystick}
+        interaction={interaction}
+        playing={playing}
+        teleport={teleport}
+        lighting={lighting}
+        quality={quality}
+        audioNodes={audioNodes}
+        onZoneChange={setZone}
+        onCanvas={handleCanvas}
+      />
+      <div className="scene-vignette park-vignette" />
+      <PhoneHud
+        joystick={joystick}
+        zone={zone}
+        interaction={interaction}
+        musicOpen={musicOpen}
+        onMusicOpen={setMusicOpen}
+        onContextAction={onContextAction}
+        onPhoto={takePhoto}
+        onReset={resetPosition}
+        playing={playing}
+        youtubeOpen={youtubeOpen}
+        musicSource={musicSource}
+        onPlay={toggleMusic}
+        onFeaturedSong={selectFeaturedSong}
+        onLocalSong={selectLocalSong}
+        audioUrl={audioUrl}
+        audioName={audioName}
+        onAudioUpload={onAudioUpload}
+        volume={volume}
+        onVolume={changeVolume}
+        quality={quality}
+        onQuality={setQuality}
+        lighting={lighting}
+        onLighting={setLighting}
+        settingsOpen={settingsOpen}
+        onSettingsOpen={setSettingsOpen}
+        toast={toast}
+        hidden={hidden}
+      />
       <audio ref={audio} src={audioUrl || undefined} loop onEnded={() => setPlaying(false)} />
-      <PhotoModal open={galleryOpen} photos={photos} index={photoIndex} onClose={() => setGalleryOpen(false)} onChange={setPhotoIndex} onUpload={onPhotoUpload} onDelete={deletePhoto} onCaption={updateCaption} />
-      <LoveLetter open={letterOpen} onClose={() => setLetterOpen(false)} />
-      <div className="desktop-hint"><Music2 size={13} /> Use WASD or the arrow keys to explore</div>
+      <div className="desktop-hint"><Music2 size={13} /> WASD / arrows to walk · drag to look around</div>
     </div>
   </main>
 }

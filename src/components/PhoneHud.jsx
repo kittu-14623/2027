@@ -1,5 +1,5 @@
-import React, { useRef } from 'react'
-import { Camera, Heart, Image, Mail, MapPin, Music2, Pause, Play, Radio, Users, Volume2 } from 'lucide-react'
+import React, { useEffect, useRef } from 'react'
+import { Camera, Check, Music2, Pause, Play, RotateCcw, Settings, Sparkles, Sun, Volume2, X } from 'lucide-react'
 
 function Joystick({ joystick }) {
   const base = useRef(null)
@@ -21,48 +21,101 @@ function Joystick({ joystick }) {
     joystick.current.z = 0
     if (knob.current) knob.current.style.transform = 'translate(0, 0)'
   }
-  return <div className="joystick" ref={base} aria-label="Movement joystick" onPointerDown={(event) => { event.currentTarget.setPointerCapture(event.pointerId); update(event) }} onPointerMove={(event) => { if (event.buttons) update(event) }} onPointerUp={end} onPointerCancel={end}>
+  return <div ref={base} className="joystick" aria-label="Movement joystick" onPointerDown={(event) => { event.currentTarget.setPointerCapture(event.pointerId); update(event) }} onPointerMove={(event) => { if (event.buttons) update(event) }} onPointerUp={end} onPointerCancel={end}>
     <span className="joy-knob" ref={knob} />
   </div>
 }
 
-export default function PhoneHud({ joystick, zone, active, onActive, onTeleport, onHug, onPhoto, onInteract, onGallery, onLetter, playing, onPlay, audioUrl, onAudioUpload, volume, onVolume, toast, flash }) {
+export default function PhoneHud({
+  joystick, zone, interaction, musicOpen, onMusicOpen, onContextAction,
+  onPhoto, onReset, playing, youtubeOpen, musicSource, onPlay, onFeaturedSong, onLocalSong,
+  audioUrl, audioName, onAudioUpload, volume, onVolume,
+  quality, onQuality, lighting, onLighting,
+  settingsOpen, onSettingsOpen, toast, hidden,
+}) {
   const fileInput = useRef(null)
-  const near = zone.includes('music') || zone.includes('memory') || zone === 'Together'
-  return <div className="hud">
-    <header className="hud-top">
-      <div className="brand-mark"><span>✦</span></div>
-      <div className="location-pill"><span className="live-dot" /><div><strong>{zone}</strong><small>Our little world</small></div></div>
-      <button className="icon-chip" onClick={onGallery} aria-label="Open memories"><Image size={19} /></button>
-    </header>
-    <nav className="teleports" aria-label="Quick locations">
-      <button onClick={() => onTeleport('meet')}><Users size={14} /> Meet</button>
-      <button onClick={() => onTeleport('gallery')}><Image size={14} /> Gallery</button>
-      <button onClick={() => onTeleport('tv')}><Music2 size={14} /> Music</button>
-      <button onClick={onLetter}><Mail size={14} /> Letter</button>
-    </nav>
-    <div className="hud-spacer" />
-    {toast && <div className="toast"><span>♡</span>{toast}</div>}
-    {flash && <div className="camera-flash" />}
-    <section className="music-card" aria-label="Music player">
-      <div className="music-cover"><Radio size={17} /></div>
-      <div className="track-info"><strong>{audioUrl ? 'Your song' : 'New Year song'}</strong><small>{playing ? 'Playing for Priya ♫' : 'A little song for Priya'}</small></div>
-      <button className="play-button" onClick={onPlay} aria-label={playing ? 'Pause music' : 'Play music'}>{playing ? <Pause size={17} /> : <Play size={17} />}</button>
-      <button className="tiny-button" onClick={() => fileInput.current?.click()} aria-label="Choose music"><Music2 size={16} /></button>
-      <input ref={fileInput} type="file" accept="audio/*" hidden onChange={onAudioUpload} />
-      {playing && audioUrl && <div className="volume-control"><Volume2 size={14} /><input aria-label="Volume" type="range" min="0" max="1" step="0.01" value={volume} onChange={(event) => onVolume(Number(event.target.value))} /></div>}
-    </section>
-    <footer className="hud-bottom">
-      <div className="movement-area"><Joystick joystick={joystick} /><small>MOVE</small></div>
-      <div className="action-area">
-        <button className="switch-character" onClick={onActive}><span className="switch-avatar">{active === 'boy' ? 'D' : 'P'}</span>Lead: {active === 'boy' ? 'Dev' : 'Priya'}</button>
-        <div className="action-row">
-          <button className="action-button hug-action" onClick={onHug}><span className="action-icon"><Heart size={22} fill="currentColor" /></span><small>Hug</small></button>
-          <button className="action-button photo-action" onClick={onPhoto}><span className="action-icon"><Camera size={22} /></span><small>Photo</small></button>
-          <button className={`action-button interact-action ${near ? 'nearby' : ''}`} onClick={onInteract}><span className="action-icon"><MapPin size={22} /></span><small>Interact</small></button>
-        </div>
-        <div className="keyboard-hint">WASD / arrows to walk</div>
+  const youtubeFrame = useRef(null)
+  const setYoutubeVolume = () => youtubeFrame.current?.contentWindow?.postMessage(
+    JSON.stringify({ event: 'command', func: 'setVolume', args: [Math.round(volume * 100)] }),
+    'https://www.youtube-nocookie.com',
+  )
+  useEffect(() => {
+    if (!youtubeOpen) return undefined
+    const timer = setTimeout(setYoutubeVolume, 500)
+    return () => clearTimeout(timer)
+  }, [volume, youtubeOpen])
+  const actionLabel = zone === 'Swing'
+    ? interaction === 'sitting' ? 'Stand up' : 'Sit on Swing'
+    : zone === 'Proposal garden'
+      ? 'Propose'
+      : zone === 'Mela stage'
+        ? 'Play / Change Song'
+        : ''
+  return <div className={`hud ${hidden ? 'hud-hidden' : ''}`}>
+    <header className="park-header">
+      <div className="park-brand"><span>✦</span><div><strong>Mela Nights</strong><small>A little world for two</small></div></div>
+      <div className="park-utilities">
+        <button className="utility-button" onClick={onPhoto} aria-label="Take a photo"><Camera size={19} /></button>
+        <button className="utility-button" onClick={() => onSettingsOpen(true)} aria-label="Open settings"><Settings size={19} /></button>
       </div>
+    </header>
+
+    <div className="park-location"><span className="live-dot" /><span>{zone}</span><i>·</i><span>Dev &amp; Priya</span></div>
+
+    <section className="park-music" aria-label="Music controls">
+      <div className="park-music-icon"><Music2 size={17} /></div>
+      <div className="park-track"><strong>{audioName || 'Mela Nights · Featured song'}</strong><small>{playing ? 'Playing across the park ♫' : 'A song for Dev & Priya'}</small></div>
+      <button className="park-play-button" onClick={onPlay} aria-label={playing ? 'Pause song' : 'Play featured song'}>{playing ? <Pause size={17} /> : <Play size={17} />}</button>
+      {youtubeOpen && <div className="youtube-player">
+        <iframe ref={youtubeFrame} onLoad={setYoutubeVolume} title="Mela Nights featured song" src={`https://www.youtube-nocookie.com/embed/caq00rBc5Y8?autoplay=1&playsinline=1&rel=0&controls=1&enablejsapi=1&origin=${encodeURIComponent(window.location.origin)}`} allow="autoplay; encrypted-media; picture-in-picture" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen />
+      </div>}
+    </section>
+
+    {actionLabel && <button className="context-action" onClick={onContextAction}>
+      {zone === 'Proposal garden' ? <Sparkles size={17} /> : zone === 'Mela stage' ? <Music2 size={17} /> : <span className="swing-action-icon">♡</span>}
+      {actionLabel}
+    </button>}
+
+    <footer className="park-controls">
+      <div className="movement-area"><Joystick joystick={joystick} /><small>MOVE DEV</small></div>
+      <div className="camera-hint"><span>↔</span> Drag to look around</div>
     </footer>
+
+    {musicOpen && <div className="menu-backdrop" onClick={(event) => { if (event.target === event.currentTarget) onMusicOpen(false) }}>
+      <section className="park-menu song-menu" aria-label="Song selector">
+        <div className="menu-heading"><div><span className="menu-kicker">MELA STAGE</span><h2>Pick a song</h2></div><button className="menu-close" onClick={() => onMusicOpen(false)} aria-label="Close song selector"><X size={18} /></button></div>
+        {audioUrl && <button className={`song-choice ${musicSource === 'local' ? 'selected' : ''}`} onClick={onLocalSong}>
+          <span className="song-choice-icon"><Music2 size={15} /></span><span><strong>{audioName}</strong><small>On this device · positional audio</small></span>{musicSource === 'local' && playing && <Pause size={17} />}
+        </button>}
+        <button className={`song-choice ${musicSource === 'youtube' ? 'selected' : ''}`} onClick={onFeaturedSong}>
+          <span className="song-choice-icon"><Play size={15} fill="currentColor" /></span><span><strong>Featured song</strong><small>YouTube · plays on the stage screen</small></span>{youtubeOpen && <Check size={17} />}
+        </button>
+        <button className="upload-song" onClick={() => fileInput.current?.click()}><Music2 size={16} /> Choose a song from this device</button>
+        <input ref={fileInput} type="file" accept="audio/*" hidden onChange={onAudioUpload} />
+        <p className="menu-note">Songs from your device get quieter as you wander away from the stage.</p>
+      </section>
+    </div>}
+
+    {settingsOpen && <div className="menu-backdrop" onClick={(event) => { if (event.target === event.currentTarget) onSettingsOpen(false) }}>
+      <section className="park-menu settings-menu" aria-label="Game settings">
+        <div className="menu-heading"><div><span className="menu-kicker">YOUR LITTLE WORLD</span><h2>Settings</h2></div><button className="menu-close" onClick={() => onSettingsOpen(false)} aria-label="Close settings"><X size={18} /></button></div>
+        <label className="setting-label"><span><Volume2 size={17} /> Sound &amp; music</span><output>{Math.round(volume * 100)}%</output></label>
+        <input className="settings-range" aria-label="Sound and music volume" type="range" min="0" max="1" step="0.01" value={volume} onChange={(event) => onVolume(Number(event.target.value))} />
+        <div className="setting-label"><span><Sparkles size={17} /> Graphics</span></div>
+        <div className="segmented-control">
+          <button className={quality === 'low' ? 'selected' : ''} onClick={() => onQuality('low')}>Low</button>
+          <button className={quality === 'high' ? 'selected' : ''} onClick={() => onQuality('high')}>High</button>
+        </div>
+        <div className="setting-label"><span><Sun size={17} /> Lighting</span></div>
+        <div className="segmented-control lighting-options">
+          <button className={lighting === 'day' ? 'selected' : ''} onClick={() => onLighting('day')}>Day</button>
+          <button className={lighting === 'evening' ? 'selected' : ''} onClick={() => onLighting('evening')}>Evening</button>
+          <button className={lighting === 'night' ? 'selected' : ''} onClick={() => onLighting('night')}>Night</button>
+        </div>
+        <button className="reset-position" onClick={onReset}><RotateCcw size={15} /> Reset position</button>
+      </section>
+    </div>}
+
+    {toast && <div className="toast"><span>♡</span>{toast}</div>}
   </div>
 }
